@@ -14,6 +14,7 @@ Sway is derived from third-party launcher source. The source snapshot did not in
 - Unified library for Steam, Epic, Riot, Battle.net, Ubisoft Connect, EA, GOG, Xbox, and local games.
 - Windows performance profiles and launch-time optimizations.
 - Per-game performance presets, launch arguments, and Replay behavior.
+- Signed Tauri updates; a private feed must be configured before release.
 - GPU replay, clips, screenshots, and a built-in capture gallery.
 - Playtime history, activity charts, Steam friends, and Discord Rich Presence.
 - English by default, with French, Spanish, and German translations available.

@@ -6,6 +6,7 @@ website/dist/
 website/.vercel/
 .vercel/
 src-tauri/target/
+src-tauri/keys/
 *.local
 
 # Secrets & Environment Variables

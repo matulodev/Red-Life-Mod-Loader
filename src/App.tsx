@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { check, type DownloadEvent, type Update } from "@tauri-apps/plugin-updater";
 import type {
   AppSettings,
   BoostPreset,
@@ -29,6 +31,7 @@ import { SettingsView, type SettingsTab } from "./components/SettingsView";
 import { GameDossier } from "./components/GameDossier";
 import { CapturesView } from "./components/CapturesView";
 import { BrandLogo } from "./components/BrandLogo";
+import { UpdateNotice } from "./components/UpdateNotice";
 
 export default function App() {
   const [games, setGames] = useState<Game[]>([]);
@@ -110,6 +113,10 @@ export default function App() {
   const [justLaunched, setJustLaunched] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState<number | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const [bootMessage, setBootMessage] = useState("Detecting games...");
   const [captures, setCaptures] = useState<CaptureItem[]>([]);
   const [replayStatus, setReplayStatus] = useState<ReplayStatus>({
@@ -134,10 +141,54 @@ export default function App() {
   const [takingScreen, setTakingScreen] = useState(false);
   const [heroSelectionNonce, setHeroSelectionNonce] = useState(0);
   const heroScrollRef = useRef<HTMLDivElement>(null);
+  const updaterCheckStarted = useRef(false);
 
   const lang = normalizeLang(settings.language);
   const pick = (fr: string, en: string, es?: string, de?: string) =>
     pickText(lang, fr, en, es, de);
+
+  useEffect(() => {
+    if (initialLoading || updaterCheckStarted.current) return;
+    updaterCheckStarted.current = true;
+    if (import.meta.env.VITE_SWAY_UPDATER_ENABLED !== "true") return;
+
+    void check()
+      .then((update) => setAvailableUpdate(update))
+      .catch(() => {
+        // Update checks are best-effort; an offline or unauthorized feed must not block startup.
+      });
+  }, [initialLoading]);
+
+  const handleInstallUpdate = async () => {
+    if (!availableUpdate || installingUpdate) return;
+    setInstallingUpdate(true);
+    setUpdateError(null);
+    setUpdateProgress(0);
+
+    let downloadedBytes = 0;
+    let contentLength: number | undefined;
+    try {
+      await availableUpdate.downloadAndInstall((event: DownloadEvent) => {
+        if (event.event === "Started") {
+          contentLength = event.data.contentLength;
+          setUpdateProgress(0);
+        } else if (event.event === "Progress") {
+          downloadedBytes += event.data.chunkLength;
+          if (contentLength && contentLength > 0) {
+            setUpdateProgress(
+              Math.min(99, Math.floor((downloadedBytes / contentLength) * 100))
+            );
+          }
+        } else if (event.event === "Finished") {
+          setUpdateProgress(100);
+        }
+      });
+      await relaunch();
+    } catch (error) {
+      setInstallingUpdate(false);
+      setUpdateError(String(error));
+    }
+  };
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -1091,6 +1142,14 @@ export default function App() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        <UpdateNotice
+          update={availableUpdate}
+          installing={installingUpdate}
+          progress={updateProgress}
+          error={updateError}
+          onInstall={() => void handleInstallUpdate()}
+        />
       </div>
     </MotionConfig>
     </I18nProvider>
