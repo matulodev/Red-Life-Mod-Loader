@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, Star, X } from "lucide-react";
-import { DiscordIcon, GitHubIcon } from "./BrandIcons";
+import { GitHubIcon } from "./BrandIcons";
 import { SWAY_LINKS, type PaletteConfig } from "../data/swayData";
 
 interface NavbarProps {
@@ -93,19 +93,6 @@ export function Navbar({
               Download
             </button>
 
-            <div className="hidden xl:flex items-center gap-1.5 px-1">
-              <a
-                href={SWAY_LINKS.discord}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Open the upstream Discord community"
-                title="Upstream Discord community"
-                className="w-7 h-7 rounded-full inline-flex items-center justify-center text-[#d4d4d4] hover:text-white hover:bg-white/10 transition-colors"
-              >
-                <DiscordIcon className="w-4 h-4" />
-              </a>
-            </div>
-
             <a
               href={SWAY_LINKS.github}
               target="_blank"
@@ -169,19 +156,10 @@ export function Navbar({
                 </button>
                 <div className="flex items-center gap-2 pt-2 mt-1 border-t border-white/[0.08]">
                   <a
-                    href={SWAY_LINKS.discord}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 inline-flex items-center justify-center gap-2 min-h-[42px] rounded-[12px] bg-[#383838] hover:bg-[#444444] text-sm font-medium text-[#f5f5f5] transition-colors"
-                  >
-                    <DiscordIcon className="w-4 h-4" />
-                    <span>Discord</span>
-                  </a>
-                  <a
                     href={SWAY_LINKS.github}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 inline-flex items-center justify-center gap-2 min-h-[42px] rounded-[12px] bg-[#383838] hover:bg-[#444444] text-sm font-medium text-[#f5f5f5] transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 min-h-[42px] rounded-[12px] bg-[#383838] hover:bg-[#444444] text-sm font-medium text-[#f5f5f5] transition-colors"
                   >
                     <GitHubIcon className="w-4 h-4" />
                     <span>GitHub</span>

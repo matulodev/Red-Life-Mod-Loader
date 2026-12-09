@@ -1,6 +1,6 @@
 import { SWAY_LINKS, PALETTES, type PaletteConfig, type PaletteId } from "../data/swayData";
 import type { ArticleId } from "../data/swayBlog";
-import { DiscordIcon, GitHubIcon, WindowsIcon } from "./BrandIcons";
+import { GitHubIcon, WindowsIcon } from "./BrandIcons";
 
 interface PillarsAndCtaProps {
   palette: PaletteConfig;
@@ -246,21 +246,12 @@ export function PillarsAndCta({
               </nav>
             </div>
 
-            {/* Column 4: Community & Source */}
+            {/* Column 4: Project */}
             <div>
               <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[#f5f5f5] mb-6">
-                Community
+                Project
               </h3>
               <nav className="grid grid-cols-1 gap-3.5 text-[15px] text-[#d4d4d4]">
-                <a
-                  href={SWAY_LINKS.discord}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-fit inline-flex items-center gap-2.5 hover:opacity-55 transition-opacity"
-                >
-                  <DiscordIcon className="w-4 h-4 text-[#9e9e9e]" />
-                  <span>Upstream Kuro Discord</span>
-                </a>
                 <a
                   href={SWAY_LINKS.github}
                   target="_blank"
@@ -276,7 +267,7 @@ export function PillarsAndCta({
                   rel="noopener noreferrer"
                   className="w-fit hover:opacity-55 transition-opacity"
                 >
-                  Release v0.1.0
+                  Release v1.0.0
                 </a>
                 <button
                   type="button"

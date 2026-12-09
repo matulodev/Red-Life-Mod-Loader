@@ -100,8 +100,6 @@ export const PALETTES: Record<PaletteId, PaletteConfig> = {
 };
 
 export const SWAY_LINKS = {
-  // Upstream project's Discord; replace if Sway gets its own server.
-  discord: "https://discord.gg/mnvFkqQ7j",
   github: "https://github.com/matulodev/Sway-Launcher",
   release: "https://github.com/matulodev/Sway-Launcher/releases/latest",
 } as const;

@@ -1,50 +1,19 @@
 import { Activity, Zap } from "lucide-react";
-import { getArticleById, type ArticleId } from "../data/swayBlog";
-import type { PaletteConfig } from "../data/swayData";
+import type { ArticleId } from "../data/swayBlog";
 import { BrandLogo, ClipIcon, DiscordIcon, PlatformMark } from "./BrandIcons";
 
 interface ArticleCoverProps {
   articleId: ArticleId;
   size?: "card" | "hero";
-  palette?: PaletteConfig;
   className?: string;
 }
 
 export function ArticleCover({
   articleId,
   size = "card",
-  palette,
   className = "",
 }: ArticleCoverProps) {
-  const article = getArticleById(articleId);
   const isHero = size === "hero";
-
-  if (article.mediaType === "screenshot" && article.screenshotSrc) {
-    if (isHero) {
-      return (
-        <div
-          className={`rounded-[22px] p-3 sm:p-4 overflow-hidden ${className}`}
-          style={palette ? { background: palette.studioMesh } : { background: "#2a2a2a" }}
-        >
-          <img
-            src={article.screenshotSrc}
-            alt={article.title}
-            className="w-full h-auto block rounded-[14px] shadow-[0_18px_48px_rgba(0,0,0,0.45)]"
-          />
-        </div>
-      );
-    }
-
-    return (
-      <div className={`w-full h-full bg-[#161618] overflow-hidden ${className}`}>
-        <img
-          src={article.screenshotSrc}
-          alt={article.title}
-          className="w-full h-full object-cover object-top block"
-        />
-      </div>
-    );
-  }
 
   const iconSize = isHero ? "w-14 h-14" : "w-8 h-8";
   const labelClass = isHero

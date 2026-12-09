@@ -2,7 +2,6 @@
 name = "sway-launcher"
 version = "1.0.0"
 description = "Sway — Minimalist PC Game Launcher, Optimizer & GPU Replay Studio"
-authors = ["blasteur1916"]
 edition = "2021"
 
 [[bin]]

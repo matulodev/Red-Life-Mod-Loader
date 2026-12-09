@@ -87,7 +87,7 @@ export function ArticlePage({
 
         {/* Identical cover as the clicked card */}
         <div className="mb-10">
-          <ArticleCover articleId={article.id} size="hero" palette={palette} />
+          <ArticleCover articleId={article.id} size="hero" />
         </div>
 
         {/* Markdown Body */}

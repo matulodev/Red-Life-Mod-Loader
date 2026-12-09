@@ -7,7 +7,7 @@
 
 ---
 
-Sway is a rebrand of the Kuro Launcher v0.1.5 source. The upstream project and its original author are credited in [UPSTREAM.md](UPSTREAM.md). The v0.1.5 repository snapshot did not include a license file; confirm redistribution rights with the upstream author before publishing builds or source. Feature screenshots still show the upstream app, and should be recaptured after running Sway.
+Sway is derived from third-party launcher source. The source snapshot did not include a license file, so confirm redistribution rights before publishing builds or source. The website uses English Sway-branded feature previews instead of legacy app screenshots.
 
 ## Features
 
@@ -15,7 +15,7 @@ Sway is a rebrand of the Kuro Launcher v0.1.5 source. The upstream project and i
 - Windows performance profiles and launch-time optimizations.
 - GPU replay, clips, screenshots, and a built-in capture gallery.
 - Playtime history, activity charts, Steam friends, and Discord Rich Presence.
-- French, English, Spanish, and German interface.
+- English by default, with French, Spanish, and German translations available.
 - Black surfaces with a violet Sway identity, including the desktop and website icons.
 
 ## Build the desktop app
@@ -41,5 +41,4 @@ The site output is written to `website/dist`. Its Vite base path is configured f
 ## Project source
 
 - Sway repository: <https://github.com/matulodev/Sway-Launcher>
-- Upstream Kuro v0.1.5: <https://github.com/blasteur1916/kuro-launcher/tree/v0.1.5>
-- Upstream project credit and license note: [UPSTREAM.md](UPSTREAM.md)
+- Source and licensing note: [SOURCE_NOTES.md](SOURCE_NOTES.md)

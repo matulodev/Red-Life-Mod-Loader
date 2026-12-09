@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Cpu, Download, ShieldCheck, X } from "lucide-react";
 import { SWAY_LINKS, type PaletteConfig } from "../data/swayData";
-import { AppleIcon, BrandLogo, DiscordIcon, GitHubIcon, WindowsIcon } from "./BrandIcons";
+import { AppleIcon, BrandLogo, GitHubIcon, WindowsIcon } from "./BrandIcons";
 
 interface DownloadModalProps {
   open: boolean;
@@ -176,15 +176,6 @@ export function DownloadModal({ open, onClose, palette }: DownloadModalProps) {
                 >
                   <GitHubIcon className="w-3.5 h-3.5" />
                   <span>GitHub</span>
-                </a>
-                <a
-                  href={SWAY_LINKS.discord}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-zinc-200 hover:text-white transition-colors"
-                >
-                  <DiscordIcon className="w-3.5 h-3.5" />
-                  <span>Upstream Discord</span>
                 </a>
               </div>
             </div>

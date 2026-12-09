@@ -8,7 +8,6 @@ import { FeatureZigZag } from "./components/FeatureZigZag";
 import { EcosystemGrid } from "./components/EcosystemGrid";
 import { PillarsAndCta } from "./components/PillarsAndCta";
 import { DownloadModal } from "./components/DownloadModal";
-import { ImageLightbox, type LightboxImage } from "./components/ImageLightbox";
 import { BlogPage } from "./components/BlogPage";
 import { ArticlePage } from "./components/ArticlePage";
 
@@ -20,7 +19,6 @@ type PageView =
 export default function App() {
   const [paletteId, setPaletteId] = useState<PaletteId>("violet");
   const [downloadOpen, setDownloadOpen] = useState(false);
-  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null);
   const [view, setView] = useState<PageView>({ kind: "home" });
 
   const palette = PALETTES[paletteId];
@@ -83,7 +81,6 @@ export default function App() {
             <HeroSection
               palette={palette}
               onOpenDownload={() => setDownloadOpen(true)}
-              onOpenLightbox={setLightboxImage}
             />
 
             <FeatureZigZag
@@ -91,7 +88,6 @@ export default function App() {
               onOpenArticle={(id) =>
                 setView({ kind: "article", id, from: "home" })
               }
-              onOpenLightbox={setLightboxImage}
             />
 
             <EcosystemGrid
@@ -120,10 +116,6 @@ export default function App() {
           palette={palette}
         />
 
-        <ImageLightbox
-          image={lightboxImage}
-          onClose={() => setLightboxImage(null)}
-        />
       </div>
     </MotionConfig>
   );

@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
@@ -41,6 +42,8 @@ fn now_unix() -> u64 {
         .map(|d| d.as_secs())
         .unwrap_or(0)
 }
+
+static CUSTOM_GAME_ID_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 pub fn today_ymd() -> String {
     let days = (now_unix() / 86_400) as i64;
@@ -996,7 +999,19 @@ pub fn add_custom_game(
         return Err("The selected .exe file does not exist".to_string());
     }
 
-    let id = format!("local_{}", now_unix());
+    let mut settings = load_settings(&app);
+    let timestamp_nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let mut sequence = CUSTOM_GAME_ID_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let id = loop {
+        let candidate = format!("local_{timestamp_nanos}_{sequence}");
+        if !settings.custom_games.iter().any(|game| game.id == candidate) {
+            break candidate;
+        }
+        sequence = sequence.wrapping_add(1);
+    };
     let custom = CustomGame {
         id,
         name: clean_name,
@@ -1006,7 +1021,6 @@ pub fn add_custom_game(
         last_played: 0,
     };
 
-    let mut settings = load_settings(&app);
     settings.custom_games.push(custom.clone());
     save_settings_to_disk(&app, &settings)?;
     Ok(custom)

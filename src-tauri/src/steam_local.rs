@@ -72,7 +72,11 @@ pub fn get_library_folders(steam_path: &Path) -> Vec<PathBuf> {
     let mut seen = HashSet::new();
 
     let mut push_unique = |p: PathBuf| {
-        let key = p.to_string_lossy().to_ascii_lowercase();
+        let raw_key = p.to_string_lossy().to_string();
+        #[cfg(target_os = "windows")]
+        let key = raw_key.to_ascii_lowercase();
+        #[cfg(not(target_os = "windows"))]
+        let key = raw_key;
         if seen.insert(key) && p.exists() {
             folders.push(p);
         }
@@ -86,7 +90,10 @@ pub fn get_library_folders(steam_path: &Path) -> Vec<PathBuf> {
             if let Some(libs) = parsed.get_ci("libraryfolders").and_then(|v| v.as_map()) {
                 for entry in libs.values() {
                     if let Some(lib_path) = entry.get_str_ci("path") {
+                        #[cfg(target_os = "windows")]
                         let normalized = lib_path.replace('/', "\\");
+                        #[cfg(not(target_os = "windows"))]
+                        let normalized = lib_path.to_string();
                         push_unique(PathBuf::from(normalized));
                     }
                 }

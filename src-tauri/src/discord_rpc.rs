@@ -14,9 +14,8 @@ type IpcStream = UnixStream;
 
 use crate::models::DiscordRpcStatus;
 
-/// Application ID officielle du launcher Sway sur le portail développeur Discord.
-pub const DEFAULT_DISCORD_CLIENT_ID: &str = "1579080376188411917";
-pub const DISCORD_INVITE_URL: &str = "https://discord.gg/mnvFkqQ7j";
+/// Set this after creating a Discord application for Sway.
+pub const DEFAULT_DISCORD_CLIENT_ID: &str = "";
 pub const SWAY_WEBSITE_URL: &str = "https://matulodev.github.io/Sway-Launcher/";
 
 struct DiscordRpcState {
@@ -154,10 +153,6 @@ pub fn build_activity_json(
     let ts = start_unix.unwrap_or_else(now_unix);
     let buttons = json!([
         {
-            "label": "Kuro source Discord",
-            "url": DISCORD_INVITE_URL
-        },
-        {
             "label": "Website",
             "url": SWAY_WEBSITE_URL
         }
@@ -166,7 +161,7 @@ pub fn build_activity_json(
     match active_game {
         Some(game_name) => json!({
             "details": format!("Playing {game_name}"),
-            "state": "Session en cours",
+            "state": "In session",
             "timestamps": {
                 "start": ts
             },
@@ -239,7 +234,7 @@ pub fn sync_discord_presence(_enabled: bool, _client_id: &str, active_game: Opti
         guard.pipe = None;
         guard.connected_client_id.clear();
         guard.connected = false;
-        guard.status = "Application ID Discord requis".to_string();
+        guard.status = "Discord Rich Presence is not configured".to_string();
         return;
     }
 
@@ -371,17 +366,14 @@ mod tests {
         assert_eq!(idle["assets"]["large_image"], "logo");
         assert_eq!(idle["assets"]["large_text"], "Sway");
         assert_eq!(idle["timestamps"]["start"], 1_700_000_000);
-        assert_eq!(idle["buttons"][0]["label"], "Kuro source Discord");
-        assert_eq!(idle["buttons"][0]["url"], DISCORD_INVITE_URL);
-        assert_eq!(idle["buttons"][1]["label"], "Website");
-        assert_eq!(idle["buttons"][1]["url"], SWAY_WEBSITE_URL);
+        assert_eq!(idle["buttons"][0]["label"], "Website");
+        assert_eq!(idle["buttons"][0]["url"], SWAY_WEBSITE_URL);
 
         let playing = build_activity_json(Some("Hades"), Some(1_700_000_123), false);
         assert_eq!(playing["details"], "Playing Hades");
-        assert_eq!(playing["state"], "Session en cours");
+        assert_eq!(playing["state"], "In session");
         assert_eq!(playing["assets"]["large_text"], "Sway");
-        assert_eq!(playing["buttons"][0]["label"], "Kuro source Discord");
-        assert_eq!(playing["buttons"][1]["label"], "Website");
+        assert_eq!(playing["buttons"][0]["label"], "Website");
 
         let cleared = build_activity_json(None, None, true);
         assert!(cleared.is_null());

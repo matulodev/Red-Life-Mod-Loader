@@ -4,23 +4,20 @@ import {
   ChevronDown,
   Cpu,
   Download,
-  Maximize2,
   Sparkles,
 } from "lucide-react";
 import { SWAY_LINKS, type PaletteConfig } from "../data/swayData";
 import { AppleIcon, WindowsIcon } from "./BrandIcons";
-import type { LightboxImage } from "./ImageLightbox";
+import { FeaturePreview } from "./FeaturePreview";
 
 interface HeroSectionProps {
   palette: PaletteConfig;
   onOpenDownload: () => void;
-  onOpenLightbox: (img: LightboxImage) => void;
 }
 
 export function HeroSection({
   palette,
   onOpenDownload,
-  onOpenLightbox,
 }: HeroSectionProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
@@ -219,36 +216,14 @@ export function HeroSection({
           </motion.div>
         </div>
 
-        {/* Real Sway Desktop App Screenshot inside Luminous Studio Frame */}
         <motion.div
           initial={{ opacity: 0, y: 22 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55, delay: 0.16, ease: [0.23, 1, 0.32, 1] }}
-          className="w-full max-w-[1120px] mx-auto mt-14 sm:mt-[72px]"
+          className="mx-auto mt-14 w-full max-w-[1120px] rounded-[24px] p-3 sm:mt-[72px] sm:p-6 md:p-8"
+          style={{ background: palette.studioMesh }}
         >
-          <button
-            type="button"
-            onClick={() =>
-              onOpenLightbox({
-                src: `${import.meta.env.BASE_URL}screenshots/sway-hero.png`,
-                alt: "Sway Desktop home screen featuring ELDEN RING",
-                caption:
-                  "Sway Desktop — Home screen, HD artwork slideshow, favorites bar, and active Sway Boost",
-              })
-            }
-            className="group relative block w-full rounded-[24px] p-3 sm:p-6 md:p-8 overflow-hidden text-left cursor-zoom-in"
-            style={{ background: palette.studioMesh }}
-          >
-            <img
-              src={`${import.meta.env.BASE_URL}screenshots/sway-hero.png`}
-              alt="Sway Desktop home screen screenshot"
-              className="w-full h-auto block rounded-[16px] sm:rounded-[18px] shadow-[0_24px_70px_rgba(0,0,0,0.45)] transition-transform duration-300 group-hover:scale-[1.008]"
-            />
-            <span className="pointer-events-none absolute right-6 bottom-6 sm:right-10 sm:bottom-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/75 backdrop-blur-md text-[11px] font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity">
-              <Maximize2 className="w-3.5 h-3.5" />
-              <span>Expand</span>
-            </span>
-          </button>
+          <FeaturePreview kind="library" />
         </motion.div>
       </div>
     </section>

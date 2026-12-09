@@ -1,12 +1,10 @@
-import { Maximize2 } from "lucide-react";
 import type { PaletteConfig } from "../data/swayData";
 import type { ArticleId } from "../data/swayBlog";
-import type { LightboxImage } from "./ImageLightbox";
+import { FeaturePreview, type FeaturePreviewKind } from "./FeaturePreview";
 
 interface FeatureZigZagProps {
   palette: PaletteConfig;
   onOpenArticle: (id: ArticleId) => void;
-  onOpenLightbox: (img: LightboxImage) => void;
 }
 
 interface FeatureItem {
@@ -15,9 +13,7 @@ interface FeatureItem {
   title: string;
   paragraphs: string[];
   ctaLabel: string;
-  screenshot: string;
-  alt: string;
-  caption: string;
+  preview: FeaturePreviewKind;
   reverse?: boolean;
   altMesh?: boolean;
 }
@@ -32,9 +28,7 @@ const FEATURES: FeatureItem[] = [
       "1-click launching, real-time running game detection, clean process termination, up to 16 quick favorites in the top bar, randomized HD backdrop slideshows, and full Game Dossiers with Metacritic scores and global Steam achievement rarity.",
     ],
     ctaLabel: "Read the Library guide",
-    screenshot: `${import.meta.env.BASE_URL}screenshots/sway-library.png`,
-    alt: "Sway unified multi-launcher library grid screenshot",
-    caption: "Unified PC Library — Multi-store filters, instant sorting, and favorites",
+    preview: "library",
     reverse: false,
     altMesh: false,
   },
@@ -47,9 +41,7 @@ const FEATURES: FeatureItem[] = [
       "Focus Mode lowers the priority of background apps (Chrome, Edge, third-party launchers, Spotify) during your session and restores everything upon exit. Includes Windows Game Mode & HAGS checks, Xbox Game DVR toggle, and a 1-click DirectX shader & temp cache cleaner.",
     ],
     ctaLabel: "Read the Sway Boost guide",
-    screenshot: `${import.meta.env.BASE_URL}screenshots/sway-boost.png`,
-    alt: "Sway Boost real-time optimization panel screenshot",
-    caption: "Sway Boost — Working Set Trim, HIGH_PRIORITY_CLASS, and Focus Mode",
+    preview: "boost",
     reverse: true,
     altMesh: true,
   },
@@ -62,9 +54,7 @@ const FEATURES: FeatureItem[] = [
       "Smart Auto-Clips trigger automatically on highlights: unlocked Steam achievements, CS2 & Dota 2 Game State Integration, League of Legends Live Client API, and native Windows OCR (WinRT) across games (kills, aces, victories). Includes a minimalist gallery and 1-click Discord Webhook sharing.",
     ],
     ctaLabel: "Read the Instant Replay guide",
-    screenshot: `${import.meta.env.BASE_URL}screenshots/sway-replay.png`,
-    alt: "Sway GPU Instant Replay NVENC AV1 settings screenshot",
-    caption: "GPU Instant Replay — Circular AV1 60 FPS buffer and smart Auto-Clips",
+    preview: "replay",
     reverse: false,
     altMesh: false,
   },
@@ -77,9 +67,7 @@ const FEATURES: FeatureItem[] = [
       "Interactive charts: activity heatmap, game and platform breakdowns, session records, streaks, and a Monthly Recap ('Wrapped') card highlighting your #1 game, month-over-month delta, animated Top 3 podium, favorite time slot, and longest session.",
     ],
     ctaLabel: "Read the Stats guide",
-    screenshot: `${import.meta.env.BASE_URL}screenshots/sway-wrapped.png`,
-    alt: "Sway Monthly Wrapped recap and activity heatmap screenshot",
-    caption: "Advanced Stats — Monthly Wrapped recap and annual activity heatmap",
+    preview: "stats",
     reverse: true,
     altMesh: true,
   },
@@ -92,9 +80,7 @@ const FEATURES: FeatureItem[] = [
       "Keep an eye on your real-time online Steam friends dock and customize your profile via a clean pop-up: display name, avatar, banner, accent ring color, and custom status.",
     ],
     ctaLabel: "Read the Discord RPC guide",
-    screenshot: `${import.meta.env.BASE_URL}screenshots/sway-social.png`,
-    alt: "Sway profile customization pop-up and Steam friends dock screenshot",
-    caption: "Native Discord RPC & Social — Profile customization and live Steam friends",
+    preview: "social",
     reverse: false,
     altMesh: false,
   },
@@ -103,7 +89,6 @@ const FEATURES: FeatureItem[] = [
 export function FeatureZigZag({
   palette,
   onOpenArticle,
-  onOpenLightbox,
 }: FeatureZigZagProps) {
   return (
     <div className="py-4 sm:py-8">
@@ -147,32 +132,14 @@ export function FeatureZigZag({
                 </div>
               </div>
 
-              {/* Real Sway Screenshot inside Luminous Studio Frame */}
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenLightbox({
-                    src: feat.screenshot,
-                    alt: feat.alt,
-                    caption: feat.caption,
-                  })
-                }
-                className={`group relative block w-full rounded-[22px] p-3.5 sm:p-5 overflow-hidden text-left cursor-zoom-in ${
+              <div
+                className={`w-full rounded-[22px] p-3.5 sm:p-5 overflow-hidden ${
                   feat.reverse ? "order-2 md:order-1" : "order-2"
                 }`}
                 style={{ background: mesh }}
               >
-                <img
-                  src={feat.screenshot}
-                  alt={feat.alt}
-                  loading="lazy"
-                  className="w-full h-auto block rounded-[16px] shadow-[0_18px_48px_rgba(0,0,0,0.42)] transition-transform duration-300 group-hover:scale-[1.012]"
-                />
-                <span className="pointer-events-none absolute right-6 bottom-6 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/75 backdrop-blur-md text-[11px] font-medium text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Maximize2 className="w-3.5 h-3.5" />
-                  <span>Expand</span>
-                </span>
-              </button>
+                <FeaturePreview kind={feat.preview} />
+              </div>
             </div>
           </section>
         );

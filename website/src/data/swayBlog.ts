@@ -21,8 +21,7 @@ export interface BlogArticle {
   readTime: string;
   summary: string;
   searchKeywords: string;
-  mediaType: "screenshot" | "emblem";
-  screenshotSrc?: string;
+  mediaType: "emblem";
   platform?: "steam" | "riot" | "battlenet" | "xbox" | "rust";
   markdown: string;
 }
@@ -91,8 +90,7 @@ Sway's visual identity pairs pure black (\`#000000\`) and obsidian tones with bo
     summary:
       "Automatic Windows optimization when launching any game: power plan switching, CPU priority, RAM trimming, and background app throttling.",
     searchKeywords: "sway boost performance ram working set trim high_priority_class hags shaders directx",
-    mediaType: "screenshot",
-    screenshotSrc: `${import.meta.env.BASE_URL}screenshots/sway-boost.png`,
+    mediaType: "emblem",
     markdown: `## What runs automatically on game launch
 
 The moment you hit **Play** in Sway, the Rust engine applies targeted Windows optimizations and **automatically restores everything** as soon as the game exits.
@@ -134,8 +132,7 @@ Under **Settings > Performance**, Sway verifies **Windows Game Mode** and **HAGS
     summary:
       "Hardware circular buffer recording via NVENC, AMF, or QuickSync, plus automatic highlight detection with CS2 GSI, LoL API, Steam achievements, and WinRT OCR.",
     searchKeywords: "instant replay gpu nvenc amf quicksync av1 hevc h264 auto-clip cs2 dota2 lol ocr winrt webhook discord",
-    mediaType: "screenshot",
-    screenshotSrc: `${import.meta.env.BASE_URL}screenshots/sway-replay.png`,
+    mediaType: "emblem",
     markdown: `## Hardware circular buffer without FPS drops
 
 Instant Replay continuously records your recent gameplay in a circular buffer encoded directly on your GPU:
@@ -178,8 +175,7 @@ Every clip and screenshot lands in Sway's clean built-in gallery with a streamli
     summary:
       "Unify Steam playtime with live-tracked Epic, Riot, Battle.net, and local .exe sessions in an interactive heatmap and animated monthly Wrapped.",
     searchKeywords: "stats wrapped monthly recap heatmap streaks podium playtime analytics",
-    mediaType: "screenshot",
-    screenshotSrc: `${import.meta.env.BASE_URL}screenshots/sway-wrapped.png`,
+    mediaType: "emblem",
     markdown: `## Complete PC playtime tracking across every store
 
 Most playtime trackers miss everything outside Steam. Sway unifies:
@@ -211,8 +207,7 @@ The annual activity calendar maps your daily gaming rhythm alongside an hourly w
     summary:
       "Always-on local Discord IPC with live session timer, real-time online Steam friends dock, and customizable profile pop-up.",
     searchKeywords: "discord rich presence rpc local ipc steam friends profile avatar banner ring",
-    mediaType: "screenshot",
-    screenshotSrc: `${import.meta.env.BASE_URL}screenshots/sway-social.png`,
+    mediaType: "emblem",
     markdown: `## Native Discord Rich Presence built in Rust
 
 Sway communicates directly with your local Discord desktop client over **native local IPC**, requiring zero external dependencies or background scripts:

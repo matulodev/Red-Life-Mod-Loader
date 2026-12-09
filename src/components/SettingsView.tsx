@@ -3073,16 +3073,13 @@ export function SettingsView({
                       </div>
                       <div className="text-xs text-white/50 mt-0.5">
                         {pick(
-                          "Toujours actif automatiquement sur votre profil Discord (Dans Sway + jeu en cours)",
-                          "Always active automatically on your Discord profile (In Sway + current game)",
-                          "Siempre activo automáticamente en tu perfil de Discord (En Sway + juego actual)",
-                          "Automatisch immer auf deinem Discord-Profil aktiv (In Sway + aktuelles Spiel)"
+                          "Discord Rich Presence est désactivé jusqu'à la configuration d'une application Sway.",
+                          "Discord Rich Presence is unavailable until a Sway application is configured.",
+                          "Discord Rich Presence no está disponible hasta configurar una aplicación de Sway.",
+                          "Discord Rich Presence ist nicht verfügbar, bis eine Sway-Anwendung eingerichtet ist."
                         )}
                       </div>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 shrink-0">
-                      {pick("Toujours actif", "Always active", "Siempre activo", "Immer aktiv")}
-                    </span>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
