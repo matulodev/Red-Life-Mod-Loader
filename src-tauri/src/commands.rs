@@ -21,7 +21,8 @@ use crate::launchers_local::{
 };
 use crate::models::{
     AppSettings, BoostSettings, BoostStatus, CacheCleanResult, CaptureItem, CaptureSettings,
-    CustomGame, DiscordRpcStatus, Game, GameAchievementsSummary, GameDetails, PlaytimeAnalytics,
+    CustomGame, DiscordRpcStatus, Game, GameAchievementsSummary, GameCaptureProfile, GameDetails,
+    PlaytimeAnalytics,
     PreferencesPayload, ProfileCustomization, ReplayStatus, ShareLinkResult, SteamSocialData,
 };
 use crate::optimizer;
@@ -1213,6 +1214,62 @@ pub fn set_game_boost_config(
     } else {
         settings.game_launch_args.insert(game_id, clean_args);
     }
+    save_settings_to_disk(&app, &settings)?;
+    Ok(settings)
+}
+
+#[tauri::command]
+pub fn set_game_profile(
+    app: AppHandle,
+    game_id: String,
+    boost_profile: String,
+    launch_args: String,
+    auto_record_on_game: Option<bool>,
+    replay_duration: Option<u32>,
+) -> Result<AppSettings, String> {
+    let game_id = game_id.trim().to_string();
+    if game_id.is_empty() {
+        return Err("A game must be selected".to_string());
+    }
+
+    let mut settings = load_settings(&app);
+    let clean_profile = boost_profile.trim().to_ascii_lowercase();
+    match clean_profile.as_str() {
+        "" | "inherit" => {
+            settings.game_boost_profiles.remove(&game_id);
+        }
+        "off" | "balanced" | "competitive" | "extreme" => {
+            settings
+                .game_boost_profiles
+                .insert(game_id.clone(), clean_profile);
+        }
+        _ => return Err("Unknown performance profile".to_string()),
+    }
+
+    let clean_args = launch_args.trim().to_string();
+    if clean_args.len() > 2048 {
+        return Err("Launch arguments must be 2048 characters or fewer".to_string());
+    }
+    if clean_args.is_empty() {
+        settings.game_launch_args.remove(&game_id);
+    } else {
+        settings
+            .game_launch_args
+            .insert(game_id.clone(), clean_args);
+    }
+
+    let capture_profile = GameCaptureProfile {
+        auto_record_on_game,
+        replay_duration: replay_duration.map(|duration| duration.clamp(15, 180)),
+    };
+    if capture_profile.auto_record_on_game.is_none() && capture_profile.replay_duration.is_none() {
+        settings.game_capture_profiles.remove(&game_id);
+    } else {
+        settings
+            .game_capture_profiles
+            .insert(game_id, capture_profile);
+    }
+
     save_settings_to_disk(&app, &settings)?;
     Ok(settings)
 }

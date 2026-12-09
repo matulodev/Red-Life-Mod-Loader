@@ -59,6 +59,11 @@ export interface CustomGame {
   last_played: number;
 }
 
+export interface GameCaptureProfile {
+  auto_record_on_game?: boolean | null;
+  replay_duration?: number | null;
+}
+
 export interface GameDetails {
   appid: string;
   short_description: string;
@@ -150,6 +155,7 @@ export interface AppSettings {
   boost?: BoostSettings;
   game_boost_profiles?: Record<string, string>;
   game_launch_args?: Record<string, string>;
+  game_capture_profiles?: Record<string, GameCaptureProfile>;
 }
 
 export interface SteamProfile {

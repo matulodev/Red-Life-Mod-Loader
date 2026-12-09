@@ -50,6 +50,7 @@ export type SettingsTab =
   | "activity"
   | "captures"
   | "boost"
+  | "profiles"
   | "local"
   | "appearance"
   | "system";
@@ -58,6 +59,7 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: "activity", label: "Activity" },
   { id: "captures", label: "Captures" },
   { id: "boost", label: "Performance" },
+  { id: "profiles", label: "Game Profiles" },
   { id: "local", label: "Local Games" },
   { id: "appearance", label: "Appearance" },
   { id: "system", label: "System" },
@@ -222,6 +224,13 @@ interface SettingsViewProps {
   onUpdateCaptureSettings: (capture: CaptureSettings) => Promise<void>;
   onUpdateBoostSettings: (boost: BoostSettings) => Promise<void>;
   onApplyBoostPreset: (preset: BoostPreset) => Promise<void>;
+  onUpdateGameProfile: (
+    gameId: string,
+    boostProfile: string,
+    launchArgs: string,
+    autoRecordOnGame: boolean | null,
+    replayDuration: number | null
+  ) => Promise<void>;
   onUpdateDiscordSettings: (
     enabled: boolean,
     clientId: string,
@@ -253,6 +262,7 @@ export function SettingsView({
   onUpdateCaptureSettings,
   onUpdateBoostSettings,
   onApplyBoostPreset,
+  onUpdateGameProfile,
   onUpdateDiscordSettings,
   onResetCustomHeroes,
   onRefreshBoostStatus,
@@ -271,6 +281,8 @@ export function SettingsView({
         return pick("Captures", "Captures", "Capturas", "Aufnahmen");
       case "boost":
         return pick("Performance", "Performance", "Rendimiento", "Leistung");
+      case "profiles":
+        return pick("Profils de jeu", "Game Profiles", "Perfiles de juego", "Spielprofile");
       case "local":
         return pick("Jeux locaux", "Local games", "Juegos locales", "Lokale Spiele");
       case "appearance":
@@ -292,6 +304,13 @@ export function SettingsView({
   const [cleaningCache, setCleaningCache] = useState(false);
   const [cleanResult, setCleanResult] = useState<CacheCleanResult | null>(null);
   const [confirmUninstall, setConfirmUninstall] = useState(false);
+  const [profileGameId, setProfileGameId] = useState("");
+  const [profileBoost, setProfileBoost] = useState("inherit");
+  const [profileLaunchArgs, setProfileLaunchArgs] = useState("");
+  const [profileAutoRecord, setProfileAutoRecord] = useState("inherit");
+  const [profileReplayDuration, setProfileReplayDuration] = useState("inherit");
+  const [savingGameProfile, setSavingGameProfile] = useState(false);
+  const [gameProfileError, setGameProfileError] = useState<string | null>(null);
 
   useEffect(() => {
     setWebhookUrl(settings.discord_webhook_url ?? "");
@@ -300,6 +319,36 @@ export function SettingsView({
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    if (!games.some((game) => game.id === profileGameId) && games[0]) {
+      setProfileGameId(games[0].id);
+    }
+  }, [games, profileGameId]);
+
+  useEffect(() => {
+    if (!profileGameId) return;
+    const captureProfile = settings.game_capture_profiles?.[profileGameId];
+    setProfileBoost(settings.game_boost_profiles?.[profileGameId] ?? "inherit");
+    setProfileLaunchArgs(settings.game_launch_args?.[profileGameId] ?? "");
+    setProfileAutoRecord(
+      captureProfile?.auto_record_on_game == null
+        ? "inherit"
+        : captureProfile.auto_record_on_game
+          ? "on"
+          : "off"
+    );
+    setProfileReplayDuration(
+      captureProfile?.replay_duration == null
+        ? "inherit"
+        : String(captureProfile.replay_duration)
+    );
+  }, [
+    profileGameId,
+    settings.game_boost_profiles,
+    settings.game_launch_args,
+    settings.game_capture_profiles,
+  ]);
 
   useEffect(() => {
     if (tab !== "captures") return;
@@ -324,6 +373,25 @@ export function SettingsView({
   const applyBoostPatch = async (patch: Partial<BoostSettings>) => {
     const next: BoostSettings = { ...boostCfg, ...patch };
     await onUpdateBoostSettings(next);
+  };
+
+  const handleSaveGameProfile = async () => {
+    if (!profileGameId) return;
+    setSavingGameProfile(true);
+    setGameProfileError(null);
+    try {
+      await onUpdateGameProfile(
+        profileGameId,
+        profileBoost,
+        profileLaunchArgs,
+        profileAutoRecord === "inherit" ? null : profileAutoRecord === "on",
+        profileReplayDuration === "inherit" ? null : Number(profileReplayDuration)
+      );
+    } catch (error) {
+      setGameProfileError(String(error));
+    } finally {
+      setSavingGameProfile(false);
+    }
   };
 
   useEffect(() => {
@@ -421,6 +489,7 @@ export function SettingsView({
   };
 
   const activeTabIndex = TABS.findIndex((t) => t.id === tab);
+  const selectedProfileGame = games.find((game) => game.id === profileGameId) ?? null;
   const customHeroCount = Object.keys(settings.custom_heroes ?? {}).length;
   const steamGamesCount = games.filter((g) => g.source === "steam").length;
   const epicGamesCount = games.filter((g) => g.source === "epic").length;
@@ -2348,6 +2417,147 @@ export function SettingsView({
                     />
                   </div>
                 </div>
+              </div>
+            )}
+
+            {tab === "profiles" && (
+              <div className="flex flex-col gap-5 pb-6">
+                <div className="rounded-2xl border border-white/[0.07] bg-white/[0.04] p-5 sm:p-6">
+                  <h3 className="text-base font-semibold text-white">
+                    {pick("Profils par jeu", "Per-game profiles", "Perfiles por juego", "Profile pro Spiel")}
+                  </h3>
+                  <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-white/50">
+                    {pick(
+                      "Définissez un profil de performance, des arguments de lancement et des options Replay pour chaque jeu.",
+                      "Set a performance profile, launch arguments, and Replay options for each game.",
+                      "Configura un perfil de rendimiento, argumentos de inicio y opciones de Replay para cada juego.",
+                      "Lege Leistungsprofile, Startargumente und Replay-Optionen für jedes Spiel fest."
+                    )}
+                  </p>
+
+                  {games.length > 0 ? (
+                    <label className="mt-5 flex max-w-xl flex-col gap-2 text-xs font-medium text-white/70">
+                      {pick("Jeu", "Game", "Juego", "Spiel")}
+                      <select
+                        value={profileGameId}
+                        onChange={(event) => {
+                          setProfileGameId(event.target.value);
+                          setGameProfileError(null);
+                        }}
+                        className="rounded-xl border border-white/10 bg-[#111111] px-3.5 py-3 text-sm text-white outline-none focus:border-violet-400/70"
+                      >
+                        {games.map((game) => (
+                          <option key={game.id} value={game.id}>
+                            {game.name} · {game.tag || game.source}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-4 text-sm text-white/55">
+                      {pick(
+                        "Aucun jeu détecté. Scannez votre bibliothèque ou ajoutez un jeu local pour créer un profil.",
+                        "No games found. Scan your library or add a local game to create a profile.",
+                        "No se encontraron juegos. Escanea tu biblioteca o añade un juego local para crear un perfil.",
+                        "Keine Spiele gefunden. Scanne deine Bibliothek oder füge ein lokales Spiel hinzu."
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {selectedProfileGame && (
+                  <div className="grid grid-cols-1 gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.04] p-5 sm:p-6 lg:grid-cols-2">
+                    <label className="flex flex-col gap-2 text-xs font-medium text-white/70">
+                      {pick("Profil de performance", "Performance profile", "Perfil de rendimiento", "Leistungsprofil")}
+                      <select
+                        value={profileBoost}
+                        onChange={(event) => setProfileBoost(event.target.value)}
+                        className="rounded-xl border border-white/10 bg-[#111111] px-3.5 py-3 text-sm text-white outline-none focus:border-violet-400/70"
+                      >
+                        <option value="inherit">{pick("Utiliser le profil global", "Use global profile", "Usar perfil global", "Globales Profil verwenden")}</option>
+                        <option value="off">{pick("Désactivé", "Off", "Desactivado", "Aus")}</option>
+                        <option value="balanced">{pick("Équilibré", "Balanced", "Equilibrado", "Ausgewogen")}</option>
+                        <option value="competitive">{pick("Compétitif", "Competitive", "Competitivo", "Kompetitiv")}</option>
+                        <option value="extreme">{pick("Extrême", "Extreme", "Extremo", "Extrem")}</option>
+                      </select>
+                      <span className="text-[11px] leading-relaxed text-white/40">
+                        {pick(
+                          "Le profil choisi s'applique automatiquement au lancement de ce jeu.",
+                          "The selected profile is applied when this game launches.",
+                          "El perfil elegido se aplica al iniciar este juego.",
+                          "Das Profil wird beim Start dieses Spiels angewendet."
+                        )}
+                      </span>
+                    </label>
+
+                    <label className="flex flex-col gap-2 text-xs font-medium text-white/70">
+                      {pick("Arguments de lancement", "Launch arguments", "Argumentos de inicio", "Startargumente")}
+                      <input
+                        type="text"
+                        value={profileLaunchArgs}
+                        onChange={(event) => setProfileLaunchArgs(event.target.value)}
+                        maxLength={2048}
+                        placeholder="e.g. -fullscreen -novid"
+                        className="rounded-xl border border-white/10 bg-[#111111] px-3.5 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-violet-400/70"
+                      />
+                      <span className="text-[11px] leading-relaxed text-white/40">
+                        {pick(
+                          "Optionnel. Sway transmet ces arguments au jeu lorsqu'il est lancé.",
+                          "Optional. Sway passes these arguments to the game when it launches.",
+                          "Opcional. Sway pasa estos argumentos al iniciar el juego.",
+                          "Optional. Sway übergibt diese Argumente beim Spielstart."
+                        )}
+                      </span>
+                    </label>
+
+                    <label className="flex flex-col gap-2 text-xs font-medium text-white/70">
+                      {pick("Démarrage automatique de Replay", "Auto-start Replay", "Inicio automático de Replay", "Replay automatisch starten")}
+                      <select
+                        value={profileAutoRecord}
+                        onChange={(event) => setProfileAutoRecord(event.target.value)}
+                        className="rounded-xl border border-white/10 bg-[#111111] px-3.5 py-3 text-sm text-white outline-none focus:border-violet-400/70"
+                      >
+                        <option value="inherit">{pick("Utiliser le réglage global", "Use global setting", "Usar ajuste global", "Globale Einstellung verwenden")}</option>
+                        <option value="on">{pick("Démarrer Replay pour ce jeu", "Start Replay for this game", "Iniciar Replay para este juego", "Replay für dieses Spiel starten")}</option>
+                        <option value="off">{pick("Ne pas démarrer Replay", "Do not start Replay", "No iniciar Replay", "Replay nicht starten")}</option>
+                      </select>
+                    </label>
+
+                    <label className="flex flex-col gap-2 text-xs font-medium text-white/70">
+                      {pick("Durée de Replay", "Replay duration", "Duración de Replay", "Replay-Dauer")}
+                      <select
+                        value={profileReplayDuration}
+                        onChange={(event) => setProfileReplayDuration(event.target.value)}
+                        className="rounded-xl border border-white/10 bg-[#111111] px-3.5 py-3 text-sm text-white outline-none focus:border-violet-400/70"
+                      >
+                        <option value="inherit">{pick("Utiliser la durée globale", "Use global duration", "Usar duración global", "Globale Dauer verwenden")}</option>
+                        {[30, 60, 90, 120].map((seconds) => (
+                          <option key={seconds} value={seconds}>
+                            {seconds} {pick("secondes", "seconds", "segundos", "Sekunden")}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    {gameProfileError && (
+                      <p role="alert" className="text-xs text-rose-300 lg:col-span-2">{gameProfileError}</p>
+                    )}
+
+                    <div className="flex justify-end lg:col-span-2">
+                      <button
+                        type="button"
+                        disabled={savingGameProfile}
+                        onClick={() => void handleSaveGameProfile()}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-5 text-xs font-semibold text-black transition hover:bg-violet-100 disabled:cursor-wait disabled:opacity-60"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        {savingGameProfile
+                          ? pick("Enregistrement…", "Saving…", "Guardando…", "Speichern…")
+                          : pick("Enregistrer le profil", "Save profile", "Guardar perfil", "Profil speichern")}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

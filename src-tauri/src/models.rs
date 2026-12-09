@@ -226,6 +226,13 @@ impl Default for ProfileCustomization {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct GameCaptureProfile {
+    pub auto_record_on_game: Option<bool>,
+    pub replay_duration: Option<u32>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppSettings {
@@ -286,6 +293,8 @@ pub struct AppSettings {
     pub game_boost_profiles: HashMap<String, String>,
     #[serde(default)]
     pub game_launch_args: HashMap<String, String>,
+    #[serde(default)]
+    pub game_capture_profiles: HashMap<String, GameCaptureProfile>,
 }
 
 impl Default for AppSettings {
@@ -322,6 +331,7 @@ impl Default for AppSettings {
             boost: BoostSettings::default(),
             game_boost_profiles: HashMap::new(),
             game_launch_args: HashMap::new(),
+            game_capture_profiles: HashMap::new(),
         }
     }
 }

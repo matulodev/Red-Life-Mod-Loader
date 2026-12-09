@@ -50,6 +50,20 @@ export const api = {
     invoke<AppSettings>("apply_boost_preset", { preset }),
   setGameBoostConfig: (gameId: string, profile: string, launchArgs: string) =>
     invoke<AppSettings>("set_game_boost_config", { gameId, profile, launchArgs }),
+  setGameProfile: (
+    gameId: string,
+    boostProfile: string,
+    launchArgs: string,
+    autoRecordOnGame: boolean | null,
+    replayDuration: number | null
+  ) =>
+    invoke<AppSettings>("set_game_profile", {
+      gameId,
+      boostProfile,
+      launchArgs,
+      autoRecordOnGame,
+      replayDuration,
+    }),
   applyWindowsGamingBaseline: () =>
     invoke<BoostStatus>("apply_windows_gaming_baseline"),
   runManualBoost: () => invoke<BoostStatus>("run_manual_boost"),

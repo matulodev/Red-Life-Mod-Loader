@@ -19,11 +19,11 @@ use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThre
 
 use crate::capture::{
     buffer_dir, get_replay_status, record_engine_event, save_replay_clip_with_meta,
-    set_active_game_telemetry, start_replay_buffer, stop_replay_buffer_process,
+    set_active_game_telemetry, start_replay_buffer_with_settings, stop_replay_buffer_process,
 };
 use crate::commands::{collect_running_games_and_pids, get_games, today_ymd};
 use crate::launchers_local::is_external_launcher_id;
-use crate::models::{Game, PlaySession};
+use crate::models::{CaptureSettings, Game, PlaySession};
 use crate::ocr;
 use crate::optimizer;
 use crate::overlay;
@@ -757,20 +757,33 @@ pub fn start_background_watcher(app: AppHandle) {
 
             let mut settings = load_settings(&app);
             let cooldown_secs = settings.capture.auto_clip_cooldown_secs.max(10) as u64;
+            let active_capture_profile = running_ids
+                .iter()
+                .find_map(|id| settings.game_capture_profiles.get(id));
+            let auto_record_on_game = active_capture_profile
+                .and_then(|profile| profile.auto_record_on_game)
+                .unwrap_or(settings.capture.auto_record_on_game);
 
             // 1. Auto-Record GPU Replay Buffer whenever a Steam or external game runs
-            if settings.capture.auto_record_on_game {
-                let status = get_replay_status(&app);
-                if any_game_running && !status.active {
-                    if start_replay_buffer(&app).is_ok() {
-                        auto_started_replay = true;
-                        let _ = app.emit("replay-status-changed", get_replay_status(&app));
-                    }
-                } else if !any_game_running && auto_started_replay && status.active {
-                    stop_replay_buffer_process();
-                    auto_started_replay = false;
+            let status = get_replay_status(&app);
+            if any_game_running && auto_record_on_game && !status.active {
+                let mut capture_settings: CaptureSettings = settings.capture.clone();
+                if let Some(duration) =
+                    active_capture_profile.and_then(|profile| profile.replay_duration)
+                {
+                    capture_settings.replay_duration = duration;
+                }
+                if start_replay_buffer_with_settings(&app, &capture_settings).is_ok() {
+                    auto_started_replay = true;
                     let _ = app.emit("replay-status-changed", get_replay_status(&app));
                 }
+            } else if auto_started_replay
+                && status.active
+                && (!any_game_running || !auto_record_on_game)
+            {
+                stop_replay_buffer_process();
+                auto_started_replay = false;
+                let _ = app.emit("replay-status-changed", get_replay_status(&app));
             }
 
             if !any_game_running {

@@ -820,6 +820,14 @@ fn build_video_pipelines(
 }
 
 pub fn start_replay_buffer(app: &AppHandle) -> Result<ReplayStatus, String> {
+    let settings = load_settings(app);
+    start_replay_buffer_with_settings(app, &settings.capture)
+}
+
+pub fn start_replay_buffer_with_settings(
+    app: &AppHandle,
+    cap_cfg: &CaptureSettings,
+) -> Result<ReplayStatus, String> {
     if !is_ffmpeg_available() {
         let mut g = state_mutex().lock().unwrap_or_else(|e| e.into_inner());
         g.last_error = Some("FFmpeg was not found in the system PATH".to_string());
@@ -831,7 +839,6 @@ pub fn start_replay_buffer(app: &AppHandle) -> Result<ReplayStatus, String> {
         return Ok(current);
     }
 
-    let cap_cfg = load_settings(app).capture;
     let fps = match cap_cfg.fps {
         30 => 30,
         120 => 120,

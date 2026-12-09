@@ -546,6 +546,31 @@ export default function App() {
     );
   };
 
+  const handleUpdateGameProfile = async (
+    gameId: string,
+    boostProfile: string,
+    launchArgs: string,
+    autoRecordOnGame: boolean | null,
+    replayDuration: number | null
+  ) => {
+    const updated = await api.setGameProfile(
+      gameId,
+      boostProfile,
+      launchArgs,
+      autoRecordOnGame,
+      replayDuration
+    );
+    setSettings(updated);
+    showToast(
+      pick(
+        "Profil du jeu enregistré",
+        "Game profile saved",
+        "Perfil guardado",
+        "Spielprofil gespeichert"
+      )
+    );
+  };
+
   const handleUpdateDiscordSettings = async (
     enabled: boolean,
     clientId: string,
@@ -999,6 +1024,7 @@ export default function App() {
               onUpdateCaptureSettings={handleUpdateCaptureSettings}
               onUpdateBoostSettings={handleUpdateBoostSettings}
               onApplyBoostPreset={handleApplyBoostPreset}
+              onUpdateGameProfile={handleUpdateGameProfile}
               onUpdateDiscordSettings={handleUpdateDiscordSettings}
               onResetCustomHeroes={handleResetCustomHeroes}
               onRefreshBoostStatus={() => void loadRunningGames()}
