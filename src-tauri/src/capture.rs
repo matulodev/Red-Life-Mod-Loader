@@ -1382,7 +1382,7 @@ fn probe_duration_secs(path: &Path) -> f64 {
         .unwrap_or(30.0)
 }
 
-/// Extracts 120 normalized RMS audio amplitude bars (0.08..=1.0) via FFmpeg for the Segra Studio waveform.
+/// Extracts 120 normalized RMS audio amplitude bars (0.08..=1.0) via FFmpeg for the Sway Replay waveform.
 pub fn get_clip_waveform(app: &AppHandle, path: String) -> Result<Vec<f32>, String> {
     const BARS: usize = 120;
     let base = captures_dir(app)?;

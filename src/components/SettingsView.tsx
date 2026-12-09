@@ -509,7 +509,7 @@ export function SettingsView({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className={`fixed inset-0 z-20 flex flex-col bg-black/82 backdrop-blur-2xl pl-28 pt-[74px] pb-8 overflow-hidden ${
+      className={`fixed inset-0 z-20 flex flex-col bg-[#05040a]/96 backdrop-blur-2xl pl-[88px] pt-[74px] pb-8 overflow-hidden lg:pl-64 ${
         hasFriendsDock ? "pr-28" : "pr-10"
       }`}
     >
@@ -717,10 +717,10 @@ export function SettingsView({
                         "Markierung auf Timeline setzen"
                       )}
                       description={pick(
-                        "Ajoute un repère cliquable sur le lecteur (comme Segra)",
-                        "Adds a clickable marker on the player (like Segra)",
-                        "Añade un marcador clicable en el reproductor (como Segra)",
-                        "Fügt eine klickbare Markierung im Player hinzu (wie Segra)"
+                        "Ajoute un marqueur cliquable à la chronologie",
+                        "Adds a clickable bookmark to the timeline",
+                        "Añade un marcador clicable a la línea de tiempo",
+                        "Fügt ein anklickbares Lesezeichen zur Zeitleiste hinzu"
                       )}
                       value={settings.capture.bookmark_hotkey ?? "F10"}
                       onChange={(v) =>

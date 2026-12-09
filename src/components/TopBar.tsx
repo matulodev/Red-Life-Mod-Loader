@@ -20,11 +20,13 @@ import type {
   ProfileCustomization,
   ProfileStatusMode,
   SteamProfile,
+  ViewMode,
 } from "../types";
 import { personaStateLabel, resolveImageSrc } from "../lib/tauri";
 import { getActiveLanguage, pickText, useI18n } from "../lib/i18n";
 
 interface TopBarProps {
+  activeView: ViewMode;
   quickGames: Game[];
   selectedGameId: string | null;
   profile: SteamProfile | null;
@@ -182,10 +184,10 @@ function GameDockIcon({
         type="button"
         onClick={onClick}
         aria-label={game.name}
-        className={`relative w-7 h-7 rounded-full overflow-hidden transition-opacity duration-150 flex items-center justify-center bg-zinc-900 ${
+        className={`relative w-8 h-8 rounded-lg overflow-hidden transition-all duration-150 flex items-center justify-center bg-zinc-900 border ${
           isSelected
-            ? "ring-2 ring-white/85 opacity-100"
-            : "opacity-70 hover:opacity-100"
+            ? "border-violet-200/80 shadow-[0_0_16px_rgba(139,92,246,0.28)] opacity-100"
+            : "border-white/10 opacity-70 hover:opacity-100 hover:border-white/30"
         }`}
       >
         {activeSrc ? (
@@ -209,6 +211,7 @@ function GameDockIcon({
 }
 
 export function TopBar({
+  activeView,
   quickGames,
   selectedGameId,
   profile,
@@ -280,6 +283,14 @@ export function TopBar({
   const effectiveRingClass =
     RING_CLASSES[activeCustom.accent_ring] ?? RING_CLASSES.none;
   const effectiveStatus = resolveStatusDisplay(profile, activeCustom);
+  const pageTitle =
+    activeView === "hero"
+      ? pick("Vue d'ensemble", "Overview", "Resumen", "Übersicht")
+      : activeView === "library"
+        ? pick("Bibliothèque de jeux", "Game library", "Biblioteca de juegos", "Spielebibliothek")
+        : activeView === "captures"
+          ? pick("Coffre de captures", "Capture vault", "Archivo de capturas", "Aufnahmen")
+          : pick("Réglages et activité", "Settings and activity", "Ajustes y actividad", "Einstellungen und Aktivität");
 
   const draftAvatar = resolveImageSrc(draft.avatar_path || profile?.avatar_url);
   const draftBanner = resolveImageSrc(draft.banner_path);
@@ -337,14 +348,24 @@ export function TopBar({
       {/* Transparent Frameless Window Drag Strip */}
       <div
         data-tauri-drag-region
-        className="fixed top-0 inset-x-0 h-14 z-30 select-none"
+        className="fixed left-[76px] right-0 top-0 z-30 h-16 select-none lg:left-60"
       />
 
-      {/* Aligned Top-Right Pills + Discreet Window Controls */}
-      <header className="fixed top-4 right-5 z-40 flex items-center gap-2.5 pointer-events-none">
+      {/* Sway workspace header and window controls */}
+      <header className="pointer-events-none fixed left-[84px] right-3 top-2.5 z-40 flex h-11 items-center justify-between gap-2 sm:right-5 lg:left-[252px]">
+        <div className="pointer-events-auto hidden min-w-0 flex-col leading-none xl:flex">
+          <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-violet-200/55">
+            SWAY / WORKSPACE
+          </span>
+          <span className="mt-1 truncate text-[13px] font-semibold text-white/90">
+            {pageTitle}
+          </span>
+        </div>
+
+        <div className="ml-auto flex min-w-0 items-center gap-2.5">
         {showGameAndProfile && showFavorites && quickGames.length > 0 && (
-          <div className="pointer-events-auto h-11 flex items-center gap-2 px-2.5 rounded-full bg-black border-0 shadow-[0_10px_30px_rgba(0,0,0,0.65)]">
-            <div className="flex items-center gap-1.5">
+          <div className="pointer-events-auto hidden h-11 max-w-[26vw] items-center gap-2 rounded-2xl border border-white/[0.08] bg-[#09080f]/90 px-2.5 shadow-[0_12px_34px_rgba(0,0,0,0.42)] backdrop-blur-xl lg:flex">
+            <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto">
               {quickGames.map((game) => (
                 <GameDockIcon
                   key={game.id}
@@ -361,7 +382,7 @@ export function TopBar({
               type="button"
               onClick={onOpenLibrary}
               title={pick("Voir toute la bibliothèque", "View full library", "Ver toda la biblioteca", "Gesamte Bibliothek anzeigen")}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-white/65 hover:text-white hover:bg-white/10 transition"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/60 transition hover:bg-violet-300/10 hover:text-violet-100"
             >
               <LayoutGrid className="w-4 h-4" strokeWidth={1.75} />
             </button>
@@ -381,7 +402,7 @@ export function TopBar({
                 }
               }}
               title={pick("Personnaliser le profil", "Customize profile", "Personalizar perfil", "Profil anpassen")}
-              className="h-11 flex items-center gap-2.5 pl-2.5 pr-4 rounded-full bg-black border-0 shadow-[0_10px_30px_rgba(0,0,0,0.65)] cursor-pointer hover:bg-zinc-950 transition-colors"
+              className="flex h-11 cursor-pointer items-center gap-2.5 rounded-2xl border border-white/[0.08] bg-[#09080f]/90 pl-2.5 pr-3.5 shadow-[0_12px_34px_rgba(0,0,0,0.42)] backdrop-blur-xl transition-colors hover:bg-[#111019]"
             >
               <button
                 type="button"
@@ -678,7 +699,7 @@ export function TopBar({
         )}
 
         {/* Discreet Frameless Window Controls */}
-        <div className="pointer-events-auto h-11 flex items-center gap-0.5 px-1.5 rounded-full bg-black border-0 shadow-[0_10px_30px_rgba(0,0,0,0.65)]">
+        <div className="pointer-events-auto flex h-11 items-center gap-0.5 rounded-2xl border border-white/[0.08] bg-[#09080f]/90 px-1.5 shadow-[0_12px_34px_rgba(0,0,0,0.42)] backdrop-blur-xl">
           <button
             type="button"
             onClick={handleMinimize}
@@ -697,6 +718,7 @@ export function TopBar({
           >
             <X className="w-3.5 h-3.5" strokeWidth={1.85} />
           </button>
+        </div>
         </div>
       </header>
     </>

@@ -7,7 +7,7 @@
 
 ---
 
-Sway is derived from third-party launcher source. The source snapshot did not include a license file, so confirm redistribution rights before publishing builds or source. The website uses English Sway-branded feature previews instead of legacy app screenshots.
+Sway includes work derived from third-party launcher source under separate permission. See [SOURCE_NOTES.md](SOURCE_NOTES.md) for provenance. The website uses original Sway-branded feature previews instead of legacy app screenshots.
 
 ## Features
 

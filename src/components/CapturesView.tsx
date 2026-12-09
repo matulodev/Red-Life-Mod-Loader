@@ -154,7 +154,7 @@ export function CapturesView({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className={`fixed inset-0 z-20 flex flex-col bg-black/82 backdrop-blur-2xl pl-28 pt-[74px] pb-8 overflow-hidden transition-opacity duration-150 ${
+      className={`fixed inset-0 z-20 flex flex-col bg-[#05040a]/96 backdrop-blur-2xl pl-[88px] pt-[74px] pb-8 overflow-hidden transition-opacity duration-150 lg:pl-64 ${
         previewItem ? "opacity-0 pointer-events-none" : "opacity-100"
       } ${hasFriendsDock ? "pr-28" : "pr-10"}`}
     >
@@ -437,17 +437,17 @@ export function CapturesView({
             ) : (
               <span>
                 {pick(
-                  "Segra Studio prêt",
-                  "Segra Studio ready",
-                  "Segra Studio listo",
-                  "Segra Studio bereit"
+                  "Sway Replay prêt",
+                  "Sway Replay ready",
+                  "Sway Replay listo",
+                  "Sway Replay bereit"
                 )}
               </span>
             )}
           </div>
         </div>
 
-        {/* Per-game Segra filter pills */}
+        {/* Per-game capture filters */}
         {gameNames.length > 1 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <button

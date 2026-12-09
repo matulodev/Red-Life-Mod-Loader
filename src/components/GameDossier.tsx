@@ -19,7 +19,6 @@ interface GameDossierProps {
   game: Game | null;
   gameDailyMinutes?: Record<string, number>;
   hasCustomHero: boolean;
-  hasFriendsDock: boolean;
   onSetCustomHero: (gameId: string, heroUrl: string) => Promise<void>;
   onOpenFolder: (game: Game) => Promise<void>;
 }
@@ -28,7 +27,6 @@ export function GameDossier({
   game,
   gameDailyMinutes,
   hasCustomHero,
-  hasFriendsDock,
   onSetCustomHero,
   onOpenFolder,
 }: GameDossierProps) {
@@ -100,9 +98,7 @@ export function GameDossier({
   return (
     <section
       aria-label={`${pick("Fiche de", "Details for", "Ficha de", "Details zu")} ${game.name}`}
-      className={`relative z-10 w-full bg-black/75 backdrop-blur-2xl border-t border-white/10 pl-28 py-10 ${
-        hasFriendsDock ? "pr-28" : "pr-10"
-      }`}
+      className="relative z-10 w-full rounded-[26px] border border-white/[0.07] bg-[#0b0912]/95 px-5 py-7 shadow-[0_20px_70px_rgba(0,0,0,0.28)] backdrop-blur-2xl sm:px-7 sm:py-9"
     >
       <div className="max-w-6xl mx-auto flex flex-col gap-8">
         {/* Top Row: Title, Genres, Metacritic, Open Folder */}

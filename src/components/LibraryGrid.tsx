@@ -219,7 +219,7 @@ export function LibraryGrid({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className={`fixed inset-0 z-20 flex flex-col bg-black/82 backdrop-blur-2xl pl-28 pt-[74px] pb-8 overflow-hidden ${
+      className={`fixed inset-0 z-20 flex flex-col bg-[#05040a]/96 backdrop-blur-2xl pl-[88px] pt-[74px] pb-8 overflow-hidden lg:pl-64 ${
         hasFriendsDock ? "pr-28" : "pr-10"
       }`}
     >

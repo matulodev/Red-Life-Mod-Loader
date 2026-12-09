@@ -916,20 +916,8 @@ export default function App() {
   return (
     <I18nProvider language={lang}>
       <MotionConfig reducedMotion={settings.reduced_motion ? "always" : "user"}>
-      <div className="relative h-screen w-screen overflow-hidden bg-black text-white select-none">
-        {/* Dynamic Hero Background (randomized on selection unless custom, plus slideshow) */}
-        <HeroBackdrop
-          game={selectedGame}
-          dimmed={viewMode !== "hero"}
-          vignette={settings.hero_vignette ?? "normal"}
-          hasCustomHero={Boolean(
-            selectedGame && settings.custom_heroes?.[selectedGame.id]
-          )}
-          reducedMotion={settings.reduced_motion ?? false}
-          selectionNonce={heroSelectionNonce}
-        />
-
-        {/* Left Navigation Dock */}
+      <div className="relative h-screen w-screen overflow-hidden bg-[#05040a] text-white select-none">
+        {/* Persistent Sway navigation rail */}
         <LeftDock
           activeView={viewMode}
           onSelectView={(mode) => {
@@ -941,8 +929,9 @@ export default function App() {
           refreshing={refreshingLibrary}
         />
 
-        {/* Frameless Title Bar + Top-Right Quick Game Dock & Profile */}
+        {/* Frameless title bar, recent games, and profile */}
         <TopBar
+          activeView={viewMode}
           quickGames={quickDockGames}
           selectedGameId={selectedGame?.id ?? null}
           profile={social?.profile ?? null}
@@ -963,33 +952,105 @@ export default function App() {
         {/* Right Friends Dock */}
         {hasFriendsDock && <FriendsDock friends={social?.friends ?? []} />}
 
-        {/* Main Hero Foreground View + Scrollable Game Dossier below */}
+        {/* Sway overview: a contained feature card and personal library summary */}
         {viewMode === "hero" && (
           <div
             ref={heroScrollRef}
-            className="relative z-10 h-full w-full overflow-y-auto no-scrollbar"
+            className="relative z-10 ml-[76px] h-full overflow-y-auto no-scrollbar px-4 pb-8 pt-[72px] lg:ml-60 lg:px-7"
           >
-            <main
-              className={`relative h-screen w-full flex items-center justify-between pl-28 pt-16 pb-20 ${
-                hasFriendsDock ? "pr-28" : "pr-10"
-              }`}
-            >
-              {(!initialLoading || selectedGame) && (
-                <HeroDetails
+            <main className={`mx-auto flex w-full max-w-[1480px] flex-col gap-4 ${
+              hasFriendsDock ? "pr-20" : ""
+            }`}>
+              <section className="relative isolate h-[min(560px,calc(100vh-104px))] min-h-[420px] overflow-hidden rounded-[28px] border border-violet-200/10 bg-[#0b0912] shadow-[0_28px_90px_rgba(0,0,0,0.42)]">
+                <HeroBackdrop
                   game={selectedGame}
-                  launching={launching}
-                  stopping={stopping}
-                  isRunning={
-                    selectedGame ? runningGameIds.has(selectedGame.id) : false
-                  }
-                  justLaunched={justLaunched}
-                  onPlay={(g) => void handlePlay(g)}
-                  onStop={(g) => void handleStop(g)}
-                  onToggleFavorite={(g) => void handleToggleFavorite(g)}
-                  onOpenSettings={() => setViewMode("settings")}
+                  vignette={settings.hero_vignette ?? "normal"}
+                  hasCustomHero={Boolean(
+                    selectedGame && settings.custom_heroes?.[selectedGame.id]
+                  )}
+                  reducedMotion={settings.reduced_motion ?? false}
+                  selectionNonce={heroSelectionNonce}
                 />
-              )}
-            </main>
+                <div className="absolute inset-0 bg-gradient-to-r from-[#05040a]/95 via-[#05040a]/55 to-[#05040a]/15" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#05040a]/75 via-transparent to-[#05040a]/10" />
+                <div className="relative flex h-full items-end p-5 sm:p-8 lg:p-10">
+                  <div className="flex w-full max-w-[650px] flex-col items-start">
+                    <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-200/15 bg-black/35 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-violet-100/80 backdrop-blur-md">
+                      <span className="h-1.5 w-1.5 rounded-full bg-violet-300 shadow-[0_0_10px_rgba(196,181,253,0.75)]" />
+                      {pick("À reprendre", "Ready when you are", "Para continuar", "Weiter geht's")}
+                    </span>
+                    {(!initialLoading || selectedGame) && (
+                      <HeroDetails
+                        game={selectedGame}
+                        launching={launching}
+                        stopping={stopping}
+                        isRunning={
+                          selectedGame ? runningGameIds.has(selectedGame.id) : false
+                        }
+                        justLaunched={justLaunched}
+                        onPlay={(g) => void handlePlay(g)}
+                        onStop={(g) => void handleStop(g)}
+                        onToggleFavorite={(g) => void handleToggleFavorite(g)}
+                        onOpenSettings={() => setViewMode("settings")}
+                      />
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              <section
+                aria-label={pick("Résumé de votre bibliothèque", "Your library at a glance", "Resumen de tu biblioteca", "Deine Bibliothek auf einen Blick")}
+                className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+              >
+                <article className="rounded-2xl border border-white/[0.07] bg-[#0b0912] p-4 sm:p-5">
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                    {pick("Collection", "Collection", "Colección", "Sammlung")}
+                  </p>
+                  <div className="mt-2 flex items-end gap-2">
+                    <span className="text-2xl font-semibold tabular-nums text-white">{games.length}</span>
+                    <span className="pb-1 text-[11px] text-white/40">{pick("jeux suivis", "games tracked", "juegos guardados", "Spiele erfasst")}</span>
+                  </div>
+                  <div className="mt-3 text-[10px] text-white/40">
+                    {pick("Sur vos plateformes connectées", "Across your connected platforms", "En tus plataformas conectadas", "Über deine verbundenen Plattformen")}
+                  </div>
+                </article>
+                <article className="rounded-2xl border border-white/[0.07] bg-[#0b0912] p-4 sm:p-5">
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                    {pick("En cours", "In session", "En juego", "Gerade aktiv")}
+                  </p>
+                  <div className="mt-2 flex items-end gap-2">
+                    <span className="text-2xl font-semibold tabular-nums text-white">{runningGameIds.size}</span>
+                    <span className="pb-1 text-[11px] text-white/40">{pick("jeux lancés", "games running", "juegos en ejecución", "Spiele laufen")}</span>
+                  </div>
+                  <div className="mt-3 flex items-center gap-1.5 text-[10px] text-violet-200/70">
+                    <span className="h-1.5 w-1.5 rounded-full bg-violet-300" />
+                    {runningGameIds.size > 0
+                      ? pick("Session active", "A session is active", "Sesión activa", "Sitzung läuft")
+                      : pick("Prêt pour la prochaine", "Ready for your next session", "Listo para la próxima", "Bereit für die nächste")}
+                  </div>
+                </article>
+                <article className="rounded-2xl border border-white/[0.07] bg-[#0b0912] p-4 sm:p-5">
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                    {pick("À portée de main", "On your shortlist", "A mano", "Auf deiner Liste")}
+                  </p>
+                  <div className="mt-2 flex items-end gap-2">
+                    <span className="text-2xl font-semibold tabular-nums text-white">
+                      {games.filter((game) => game.is_favorite).length}
+                    </span>
+                    <span className="pb-1 text-[11px] text-white/40">{pick("favoris", "favorites", "favoritos", "Favoriten")}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLibraryFilter("favorites");
+                      setViewMode("library");
+                    }}
+                    className="mt-3 text-[10px] font-semibold text-violet-200/80 transition hover:text-violet-100"
+                  >
+                    {pick("Voir les favoris", "View favorites", "Ver favoritos", "Favoriten ansehen")} →
+                  </button>
+                </article>
+              </section>
 
             <GameDossier
               game={selectedGame}
@@ -1001,10 +1062,10 @@ export default function App() {
               hasCustomHero={Boolean(
                 selectedGame && settings.custom_heroes?.[selectedGame.id]
               )}
-              hasFriendsDock={hasFriendsDock}
               onSetCustomHero={handleSetCustomHero}
               onOpenFolder={handleOpenFolder}
             />
+            </main>
           </div>
         )}
 

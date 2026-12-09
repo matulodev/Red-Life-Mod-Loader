@@ -24,103 +24,115 @@ export function LeftDock({
     label: string;
     icon: ComponentType<{ className?: string; strokeWidth?: string | number }>;
   }[] = [
-    { id: "hero", label: pick("Accueil", "Home", "Inicio", "Start"), icon: Compass },
+    {
+      id: "hero",
+      label: pick("Aperçu", "Overview", "Resumen", "Übersicht"),
+      icon: Compass,
+    },
     {
       id: "library",
-      label: pick(
-        "Bibliothèque complète",
-        "Full Library",
-        "Biblioteca completa",
-        "Gesamte Bibliothek"
-      ),
+      label: pick("Jeux", "Game library", "Juegos", "Spielebibliothek"),
       icon: LayoutGrid,
     },
     {
       id: "captures",
-      label: pick(
-        "Captures & Clips",
-        "Captures & Clips",
-        "Capturas y Clips",
-        "Aufnahmen & Clips"
-      ),
+      label: pick("Captures", "Capture vault", "Capturas", "Aufnahmen"),
       icon: ClipIcon,
     },
     {
       id: "settings",
-      label: pick(
-        "Statistiques & Paramètres",
-        "Stats & Settings",
-        "Estadísticas y Ajustes",
-        "Statistiken & Einstellungen"
-      ),
+      label: pick("Réglages", "Settings", "Ajustes", "Einstellungen"),
       icon: SlidersHorizontal,
     },
   ];
 
   return (
-    <div className="fixed left-5 top-4 bottom-5 z-40 w-[52px] flex flex-col items-center pointer-events-none">
-      {/* Top-left bare brand emblem without background or circle */}
+    <aside className="fixed inset-y-0 left-0 z-50 flex w-[76px] flex-col border-r border-violet-300/10 bg-[#08070d] px-2.5 py-5 lg:w-60 lg:px-4">
       <button
+        type="button"
         onClick={() => onSelectView("hero")}
-        title="Home"
-        className="pointer-events-auto w-11 h-11 flex items-center justify-center text-white/95 hover:text-white active:scale-95 transition-all drop-shadow-[0_4px_14px_rgba(0,0,0,0.75)]"
+        title="Sway overview"
+        className="mb-9 flex h-12 items-center justify-center gap-3 rounded-2xl px-1 text-left transition hover:bg-white/[0.04] lg:justify-start lg:px-2"
       >
-        <BrandLogo className="w-9 h-7" />
+        <BrandLogo className="h-8 w-10 shrink-0" />
+        <span className="hidden min-w-0 flex-col lg:flex">
+          <span className="text-[15px] font-bold tracking-[0.18em] text-white">SWAY</span>
+          <span className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.18em] text-violet-200/45">
+            Game space
+          </span>
+        </span>
       </button>
 
-      {/* Center floating pill with navigation + integrated refresh button */}
-      <nav
-        aria-label="Main navigation"
-        className="pointer-events-auto my-auto w-[52px] py-2 rounded-full bg-black border-0 shadow-[0_12px_36px_rgba(0,0,0,0.65)] flex flex-col items-center gap-1.5"
-      >
+      <div className="mb-3 hidden px-3 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/30 lg:block">
+        {pick("Navigation", "Navigate", "Navegar", "Navigation")}
+      </div>
+      <nav aria-label="Main navigation" className="flex flex-col gap-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeView === item.id;
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => onSelectView(item.id)}
               title={item.label}
               aria-current={isActive ? "page" : undefined}
-              className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+              className={[
+                "group relative flex h-11 w-full items-center justify-center gap-3 rounded-xl px-2 text-left transition-colors lg:justify-start lg:px-3",
                 isActive
-                  ? "text-zinc-950"
-                  : "text-white/60 hover:text-white hover:bg-white/10"
-              }`}
+                  ? "bg-violet-400/10 text-violet-100"
+                  : "text-white/55 hover:bg-white/[0.045] hover:text-white/90",
+              ].join(" ")}
             >
               {isActive && (
                 <motion.span
-                  layoutId="left-dock-pill"
-                  transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                  className="absolute inset-0 rounded-full bg-white shadow-sm"
+                  layoutId="sway-sidebar-indicator"
+                  transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                  className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-violet-300"
                 />
               )}
-              <Icon className="relative z-10 w-[18px] h-[18px]" strokeWidth={1.75} />
+              <Icon
+                className={[
+                  "h-[18px] w-[18px] shrink-0",
+                  isActive ? "text-violet-200" : "text-white/45 group-hover:text-white/80",
+                ].join(" ")}
+                strokeWidth={1.8}
+              />
+              <span className="hidden min-w-0 flex-1 truncate text-[12px] font-semibold lg:block">
+                {item.label}
+              </span>
             </button>
           );
         })}
+      </nav>
 
-        <div className="w-6 border-t border-white/10 my-1" />
-
+      <div className="mt-auto border-t border-white/[0.07] pt-4">
+        <div className="mb-2 hidden px-3 text-[9px] font-semibold uppercase tracking-[0.22em] text-white/30 lg:block">
+          {pick("Bibliothèque", "Library tools", "Biblioteca", "Bibliothek")}
+        </div>
         <button
+          type="button"
           onClick={onRefresh}
           title={pick(
             "Actualiser la bibliothèque",
-            "Refresh library",
+            "Rescan game library",
             "Actualizar biblioteca",
-            "Bibliothek aktualisieren"
+            "Bibliothek neu einlesen"
           )}
-          className="w-9 h-9 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 active:scale-95 transition"
+          className="flex h-11 w-full items-center justify-center gap-3 rounded-xl px-2 text-white/50 transition hover:bg-white/[0.045] hover:text-white/90 active:scale-[0.98] lg:justify-start lg:px-3"
         >
           <RotateCw
-            className={`w-[16px] h-[16px] ${refreshing ? "animate-spin" : ""}`}
-            strokeWidth={1.75}
+            className={["h-4 w-4 shrink-0", refreshing ? "animate-spin text-violet-200" : ""].join(" ")}
+            strokeWidth={1.8}
           />
+          <span className="hidden text-[12px] font-medium lg:block">
+            {pick("Actualiser", "Rescan library", "Actualizar", "Neu einlesen")}
+          </span>
         </button>
-      </nav>
-
-      {/* Bottom spacer so the central nav pill stays optically balanced */}
-      <div className="w-11 h-11" aria-hidden="true" />
-    </div>
+        <p className="mt-3 hidden px-3 text-[9px] tracking-wide text-white/20 lg:block">
+          Organize. Play. Repeat.
+        </p>
+      </div>
+    </aside>
   );
 }
