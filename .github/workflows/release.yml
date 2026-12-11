@@ -1,4 +1,4 @@
-name: Release Sway (Windows & macOS)
+name: Release RLML (Windows & macOS)
 
 on:
   push:
@@ -56,8 +56,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
-          releaseName: "Sway ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
-          releaseBody: "Sway Launcher 1.0.0: English UI by default, transparent Sway app icon, game library, capture tools, and playtime stats."
+          releaseName: "RLML ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
+          releaseBody: "Red Life Mod Loader: Steam-only Red Life discovery and launch, with a local mod package library."
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

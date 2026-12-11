@@ -9,7 +9,6 @@ in a local RLML library.
 - Scans Steam's local library for the exact game title Red Life.
 - Offers a direct Steam launch action when Red Life is installed.
 - Imports and stores .zip and .rlmlmod packages in RLML's application data.
-- Does not scan Epic, Riot, Battle.net, or other game libraries.
 
 Imported packages are stored locally. Connecting package deployment to the game
 requires choosing Red Life's compatible mod format and install method first.

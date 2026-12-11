@@ -8,7 +8,7 @@ and its private access method are configured.
 
 - `src-tauri/tauri.conf.json` contains the updater public key and enables signed
   updater artifacts.
-- The local private key is in `src-tauri/keys/sway-updater.key`. That directory
+- The local private key is in `src-tauri/keys/rlml-updater.key`. That directory
   is ignored by Git. Keep the key private and provide it to release builds as
   `TAURI_SIGNING_PRIVATE_KEY` or as a CI secret.
 - The existing local key has no passphrase. Rotate it with a protected key

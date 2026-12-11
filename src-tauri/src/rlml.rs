@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::models::Game;
 use crate::platform::open_uri;
-use crate::steam_local::{detect_steam_path, scan_steam_games};
+use crate::steam_local::{detect_steam_path, find_red_life_game};
 
 const MAX_PACKAGE_SIZE_BYTES: u64 = 1_073_741_824;
 static PACKAGE_ID_SEQUENCE: AtomicU64 = AtomicU64::new(1);
@@ -28,19 +28,6 @@ struct ModManifest {
     packages: Vec<ModPackage>,
 }
 
-fn normalize_title(name: &str) -> String {
-    name.chars()
-        .filter(|character| character.is_ascii_alphanumeric())
-        .map(|character| character.to_ascii_lowercase())
-        .collect()
-}
-
-fn find_red_life() -> Option<Game> {
-    scan_steam_games()
-        .into_iter()
-        .find(|game| normalize_title(&game.name) == "redlife")
-}
-
 #[tauri::command]
 pub fn get_steam_path() -> Option<String> {
     detect_steam_path().map(|path| path.to_string_lossy().to_string())
@@ -48,12 +35,12 @@ pub fn get_steam_path() -> Option<String> {
 
 #[tauri::command]
 pub fn get_red_life_game() -> Option<Game> {
-    find_red_life()
+    find_red_life_game()
 }
 
 #[tauri::command]
 pub fn launch_red_life() -> Result<(), String> {
-    let game = find_red_life()
+    let game = find_red_life_game()
         .ok_or_else(|| "Red Life was not found in the installed Steam library.".to_string())?;
     let app_id = game.appid.unwrap_or(game.id);
     if app_id.is_empty() || !app_id.chars().all(|character| character.is_ascii_digit()) {
