@@ -21,7 +21,7 @@ export function UpdateNotice({
     <AnimatePresence>
       {update && (
         <motion.aside
-          key="sway-update-notice"
+          key="rlml-update-notice"
           role="status"
           aria-live="polite"
           initial={{ opacity: 0, x: 28, scale: 0.94, y: -8 }}
@@ -45,7 +45,7 @@ export function UpdateNotice({
                 New version Available.
               </p>
               <p className="mt-1 text-xs text-sky-100/65">
-                Sway {update.version} is ready to install.
+                RLML {update.version} is ready to install.
               </p>
 
               {installing ? (

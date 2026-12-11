@@ -1,170 +1,160 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { listen } from "@tauri-apps/api/event";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { relaunch } from "@tauri-apps/plugin-process";
+import { open } from "@tauri-apps/plugin-dialog";
 import { check, type DownloadEvent, type Update } from "@tauri-apps/plugin-updater";
-import type {
-  AppSettings,
-  BoostPreset,
-  BoostSettings,
-  CaptureItem,
-  CaptureSettings,
-  Game,
-  LauncherPreferences,
-  PlaytimeAnalytics,
-  ProfileCustomization,
-  ReplayStatus,
-  SteamSocialData,
-  ViewMode,
-} from "./types";
-import { api, playCaptureChime } from "./lib/tauri";
-import { I18nProvider, normalizeLang, pickText } from "./lib/i18n";
-import { installSmoothWheelScroll } from "./lib/smoothScroll";
-import { HeroBackdrop } from "./components/HeroBackdrop";
-import { HeroDetails } from "./components/HeroDetails";
-import { LeftDock } from "./components/LeftDock";
-import { TopBar } from "./components/TopBar";
-import { FriendsDock } from "./components/FriendsDock";
-import { LibraryGrid } from "./components/LibraryGrid";
-import { SettingsView, type SettingsTab } from "./components/SettingsView";
-import { GameDossier } from "./components/GameDossier";
-import { CapturesView } from "./components/CapturesView";
-import { BrandLogo } from "./components/BrandLogo";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowUpRight,
+  Boxes,
+  CircleDot,
+  Gamepad2,
+  LoaderCircle,
+  Minus,
+  Package,
+  PackagePlus,
+  Play,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  X,
+} from "lucide-react";
+import type { Game, ModPackage } from "./types";
+import { api } from "./lib/tauri";
 import { UpdateNotice } from "./components/UpdateNotice";
 
+type View = "overview" | "mods";
+
+function prettySize(bytes: number) {
+  if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+function prettyDate(unixSeconds: number) {
+  if (!unixSeconds) return "Just added";
+  return new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(unixSeconds * 1000));
+}
+
+function RlmlMark() {
+  return (
+    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-red-300/25 bg-gradient-to-br from-red-500/25 to-red-950/30 text-[13px] font-black tracking-[-0.08em] text-red-100 shadow-[0_8px_28px_rgba(174,35,48,0.2)]">
+      RL
+    </div>
+  );
+}
+
 export default function App() {
-  const [games, setGames] = useState<Game[]>([]);
-  const [runningGameIds, setRunningGameIds] = useState<Set<string>>(new Set());
-  const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<ViewMode>("hero");
-  const [libraryFilter, setLibraryFilter] = useState<"all" | "favorites">("all");
-  const [settings, setSettings] = useState<AppSettings>({
-    steam_api_key: "",
-    steam_id: "",
-    favorites: [],
-    custom_games: [],
-    activity_log: {},
-    game_daily_playtime: {},
-    accent_palette: "violet",
-    show_friends: true,
-    show_favorites_bar: true,
-    show_profile_pill: true,
-    show_hero_teaser: true,
-    right_list_count: 6,
-    glass_intensity: "normal",
-    hero_vignette: "normal",
-    reduced_motion: false,
-    default_sort: "recent",
-    hide_unplayed_quick: false,
-    minimize_on_launch: false,
-    process_poll_secs: 3,
-    language: "en",
-    custom_heroes: {},
-    capture: {
-      clip_hotkey: "F9",
-      screenshot_hotkey: "F8",
-      bookmark_hotkey: "F10",
-      replay_duration: 30,
-      fps: 60,
-      codec: "h264",
-      quality: "medium",
-      resolution: "native",
-      include_cursor: true,
-      auto_start_replay: false,
-      auto_record_on_game: true,
-      auto_clip_achievements: true,
-      auto_clip_cs2_gsi: false,
-      auto_clip_dota2_gsi: false,
-      auto_clip_ocr: true,
-      auto_clip_lol_api: true,
-      auto_clip_cooldown_secs: 25,
-      sound_feedback: true,
-      custom_captures_dir: "",
-      audio_device: "auto",
-      mic_device: "none",
-      mic_noise_suppression: true,
-      max_storage_gb: 0,
-      overlay_enabled: true,
-      overlay_position: "top-right",
-    },
-  });
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>("activity");
-  const [analytics, setAnalytics] = useState<PlaytimeAnalytics>({
-    daily_totals: {},
-    game_daily_minutes: {},
-    hourly_matrix: [
-      [0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0],
-    ],
-    total_sessions: 0,
-    avg_session_mins: 0,
-    recent_sessions: [],
-  });
+  const [view, setView] = useState<View>("overview");
   const [steamPath, setSteamPath] = useState<string | null>(null);
-  const [epicPath, setEpicPath] = useState<string | null>(null);
-  const [social, setSocial] = useState<SteamSocialData | null>(null);
-  const [socialLoading, setSocialLoading] = useState(false);
-  const [refreshingLibrary, setRefreshingLibrary] = useState(false);
+  const [game, setGame] = useState<Game | null>(null);
+  const [mods, setMods] = useState<ModPackage[]>([]);
+  const [loading, setLoading] = useState(true);
   const [launching, setLaunching] = useState(false);
-  const [stopping, setStopping] = useState(false);
-  const [justLaunched, setJustLaunched] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [importing, setImporting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
   const [installingUpdate, setInstallingUpdate] = useState(false);
   const [updateProgress, setUpdateProgress] = useState<number | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
-  const [bootMessage, setBootMessage] = useState("Detecting games...");
-  const [captures, setCaptures] = useState<CaptureItem[]>([]);
-  const [replayStatus, setReplayStatus] = useState<ReplayStatus>({
-    active: false,
-    encoder: "",
-    ffmpeg_available: true,
-    replay_duration: 30,
-    fps: 60,
-    clip_hotkey: "F9",
-    screenshot_hotkey: "F8",
-    bookmark_hotkey: "F10",
-    buffered_secs: 0,
-    audio_active: false,
-    mic_active: false,
-    audio_device: "",
-    active_game: null,
-    last_error: null,
-    last_event: null,
-  });
-  const [togglingReplay, setTogglingReplay] = useState(false);
-  const [savingClip, setSavingClip] = useState(false);
-  const [takingScreen, setTakingScreen] = useState(false);
-  const [heroSelectionNonce, setHeroSelectionNonce] = useState(0);
-  const heroScrollRef = useRef<HTMLDivElement>(null);
   const updaterCheckStarted = useRef(false);
 
-  const lang = normalizeLang(settings.language);
-  const pick = (fr: string, en: string, es?: string, de?: string) =>
-    pickText(lang, fr, en, es, de);
+  const refresh = useCallback(async (background = false) => {
+    if (background) setRefreshing(true);
+    else setLoading(true);
+    setError(null);
+    try {
+      const [path, detectedGame, packages] = await Promise.all([
+        api.getSteamPath(),
+        api.getRedLifeGame(),
+        api.listRedLifeMods(),
+      ]);
+      setSteamPath(path);
+      setGame(detectedGame);
+      setMods(packages);
+    } catch (caught) {
+      setError(String(caught));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (initialLoading || updaterCheckStarted.current) return;
+    void refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    if (loading || updaterCheckStarted.current) return;
     updaterCheckStarted.current = true;
-    if (import.meta.env.VITE_SWAY_UPDATER_ENABLED !== "true") return;
-
+    if (import.meta.env.VITE_RLML_UPDATER_ENABLED !== "true") return;
     void check()
-      .then((update) => setAvailableUpdate(update))
+      .then(setAvailableUpdate)
       .catch(() => {
-        // Update checks are best-effort; an offline or unauthorized feed must not block startup.
+        // An unavailable or unauthorized feed must not prevent RLML from opening.
       });
-  }, [initialLoading]);
+  }, [loading]);
 
-  const handleInstallUpdate = async () => {
+  const launch = async () => {
+    setLaunching(true);
+    setError(null);
+    try {
+      await api.launchRedLife();
+      setNotice("Launching Red Life through Steam.");
+    } catch (caught) {
+      setError(String(caught));
+    } finally {
+      setLaunching(false);
+    }
+  };
+
+  const importMod = async () => {
+    setError(null);
+    try {
+      const selected = await open({
+        multiple: false,
+        title: "Add a Red Life mod package",
+        filters: [
+          { name: "RLML mod packages", extensions: ["rlmlmod", "zip"] },
+        ],
+      });
+      if (typeof selected !== "string" || !selected) return;
+      setImporting(true);
+      const imported = await api.importRedLifeMod(selected);
+      setMods((current) => [imported, ...current]);
+      setNotice(imported.name + " was added to your mod library.");
+    } catch (caught) {
+      setError(String(caught));
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const removeMod = async (item: ModPackage) => {
+    setError(null);
+    setRemovingId(item.id);
+    try {
+      await api.removeRedLifeMod(item.id);
+      setMods((current) => current.filter((entry) => entry.id !== item.id));
+      setNotice(item.name + " was removed from RLML.");
+    } catch (caught) {
+      setError(String(caught));
+    } finally {
+      setRemovingId(null);
+    }
+  };
+
+  const installUpdate = async () => {
     if (!availableUpdate || installingUpdate) return;
     setInstallingUpdate(true);
     setUpdateError(null);
     setUpdateProgress(0);
-
     let downloadedBytes = 0;
     let contentLength: number | undefined;
     try {
@@ -184,1035 +174,453 @@ export default function App() {
         }
       });
       await relaunch();
-    } catch (error) {
+    } catch (caught) {
       setInstallingUpdate(false);
-      setUpdateError(String(error));
+      setUpdateError(String(caught));
     }
   };
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    setTimeout(() => {
-      setToast((prev) => (prev === message ? null : prev));
-    }, 3200);
-  }, []);
-
-  const loadLibrary = useCallback(async () => {
-    setRefreshingLibrary(true);
-    try {
-      const [
-        fetchedGames,
-        fetchedSettings,
-        detectedPath,
-        detectedEpicPath,
-        fetchedAnalytics,
-      ] = await Promise.all([
-        api.getGames(),
-        api.getSettings(),
-        api.getSteamPath(),
-        api.getEpicPath(),
-        api.getPlaytimeAnalytics(),
-      ]);
-      setGames(fetchedGames);
-      setSettings(fetchedSettings);
-      setSteamPath(detectedPath);
-      setEpicPath(detectedEpicPath);
-      setAnalytics(fetchedAnalytics);
-      setSelectedGameId((prev) => {
-        if (prev && fetchedGames.some((g) => g.id === prev)) return prev;
-        return fetchedGames[0]?.id ?? null;
-      });
-    } catch (err) {
-      showToast(`Library scan error: ${String(err)}`);
-    } finally {
-      setRefreshingLibrary(false);
-    }
-  }, [showToast]);
-
-  const loadRunningGames = useCallback(async () => {
-    try {
-      const ids = await api.getRunningGames();
-      setRunningGameIds(new Set(ids));
-    } catch {
-      // Ignore transient process polling errors
-    }
-  }, []);
-
-  const loadSocial = useCallback(async () => {
-    setSocialLoading(true);
-    try {
-      const data = await api.getSteamSocial();
-      setSocial(data);
-    } catch {
-      // Silently ignore network issues; local info remains available
-    } finally {
-      setSocialLoading(false);
-    }
-  }, []);
-
-  const loadCaptures = useCallback(async () => {
-    try {
-      const [items, status] = await Promise.all([
-        api.listCaptures(),
-        api.getReplayStatus(),
-      ]);
-      setCaptures(items);
-      setReplayStatus(status);
-    } catch {
-      // Ignore capture listing errors
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const boot = async () => {
-      const minDelay = new Promise<void>((resolve) => setTimeout(resolve, 650));
-      setBootMessage(
-        pick(
-          "Scan des bibliothèques PC...",
-          "Scanning PC game libraries...",
-          "Escaneando bibliotecas de PC...",
-          "PC-Bibliotheken werden gescannt..."
-        )
-      );
-      await Promise.all([loadLibrary(), minDelay]);
-      if (!active) return;
-      setBootMessage(
-        pick(
-          "Préparation de l'interface...",
-          "Preparing interface...",
-          "Preparando la interfaz...",
-          "Oberfläche wird vorbereitet..."
-        )
-      );
-      setInitialLoading(false);
-    };
-    void boot();
-    void loadSocial();
-    void loadRunningGames();
-    void loadCaptures();
-    return () => {
-      active = false;
-    };
-  }, [loadLibrary, loadSocial, loadRunningGames, loadCaptures]);
-
-  // Inertial wheel smoothing across every scrollable container
-  useEffect(() => {
-    return installSmoothWheelScroll(!(settings.reduced_motion ?? false));
-  }, [settings.reduced_motion]);
-
-  // Block F11 fullscreen globally and close active overlays with Escape
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "F11") {
-        e.preventDefault();
-        return;
-      }
-      if (e.key !== "Escape" || viewMode === "hero") return;
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
-        (e.target as HTMLElement).blur();
-        return;
-      }
-      setViewMode("hero");
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [viewMode]);
-
-  // Listen to global hotkey captures & runtime events emitted from Rust
-  useEffect(() => {
-    const unlistenCreated = listen<CaptureItem>("capture-created", (event) => {
-      setCaptures((prev) => {
-        if (prev.some((c) => c.id === event.payload.id)) return prev;
-        return [event.payload, ...prev];
-      });
-    });
-
-    const unlistenNotice = listen<{
-      message: string;
-      kind: string;
-      play_sound: boolean;
-    }>("capture-notice", (event) => {
-      showToast(event.payload.message);
-      if (event.payload.play_sound) {
-        if (event.payload.kind === "clip") playCaptureChime("clip");
-        else if (event.payload.kind === "screenshot") playCaptureChime("screenshot");
-      }
-    });
-
-    const unlistenPlaytime = listen("playtime-updated", () => {
-      void loadLibrary();
-    });
-
-    const unlistenReplay = listen<ReplayStatus>(
-      "replay-status-changed",
-      (event) => {
-        setReplayStatus(event.payload);
-      }
-    );
-
-    return () => {
-      void unlistenCreated.then((fn) => fn());
-      void unlistenNotice.then((fn) => fn());
-      void unlistenPlaytime.then((fn) => fn());
-      void unlistenReplay.then((fn) => fn());
-    };
-  }, [showToast, loadLibrary]);
-
-  // Poll running Steam / local .exe processes at user-configured interval
-  useEffect(() => {
-    const pollMs = Math.max(2, Math.min(15, settings.process_poll_secs ?? 3)) * 1000;
-    const interval = setInterval(() => {
-      void loadRunningGames();
-    }, pollMs);
-    return () => clearInterval(interval);
-  }, [loadRunningGames, settings.process_poll_secs]);
-
-  // Auto-refresh Steam profile & friends every 60 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      void loadSocial();
-    }, 60_000);
-    return () => clearInterval(interval);
-  }, [loadSocial]);
-
-  // Live telemetry polling while Captures overlay is open (buffered seconds, active game, audio state)
-  useEffect(() => {
-    if (viewMode !== "captures") return;
-    const sync = () => {
-      void api.getReplayStatus().then(setReplayStatus).catch(() => {});
-    };
-    sync();
-    const interval = setInterval(sync, 4_000);
-    return () => clearInterval(interval);
-  }, [viewMode]);
-
-  const sortedGames = useMemo(() => {
-    const mode = settings.default_sort ?? "recent";
-    const copy = [...games];
-    copy.sort((a, b) => {
-      if (mode === "name") return a.name.localeCompare(b.name);
-      if (mode === "playtime") {
-        return b.playtime_minutes - a.playtime_minutes || a.name.localeCompare(b.name);
-      }
-      if (mode === "size") {
-        return b.size_on_disk - a.size_on_disk || a.name.localeCompare(b.name);
-      }
-      return b.last_played - a.last_played || a.name.localeCompare(b.name);
-    });
-    return copy;
-  }, [games, settings.default_sort]);
-
-  const quickListGames = useMemo(() => {
-    if (!settings.hide_unplayed_quick) return sortedGames;
-    const played = sortedGames.filter(
-      (g) => g.last_played > 0 || g.playtime_minutes > 0 || g.source !== "steam"
-    );
-    return played.length > 0 ? played : sortedGames;
-  }, [sortedGames, settings.hide_unplayed_quick]);
-
-  const selectedGame = useMemo(
-    () => sortedGames.find((g) => g.id === selectedGameId) ?? sortedGames[0] ?? null,
-    [sortedGames, selectedGameId]
-  );
-
-  const quickDockGames = useMemo(() => {
-    const favs = sortedGames.filter((g) => g.is_favorite);
-    const seen = new Set(favs.map((g) => g.id));
-    const merged = [...favs];
-    for (const g of quickListGames) {
-      if (!seen.has(g.id)) {
-        merged.push(g);
-        seen.add(g.id);
-      }
-    }
-    const configured = Math.min(16, Math.max(4, settings.right_list_count ?? 10));
-    const limit = Math.min(16, Math.max(favs.length, configured));
-    return merged.slice(0, limit);
-  }, [sortedGames, quickListGames, settings.right_list_count]);
-
-  const hasFriendsDock = Boolean(
-    (settings.show_friends ?? true) && (social?.friends?.length ?? 0) > 0
-  );
-
-  const handlePlay = async (game: Game) => {
-    setLaunching(true);
-    try {
-      await api.launchGame(game.id, game.source, game.exe_path);
-      setJustLaunched(true);
-      showToast(
-        pick(
-          `Lancement de ${game.name}`,
-          `Launching ${game.name}`,
-          `Iniciando ${game.name}`,
-          `Starte ${game.name}`
-        )
-      );
-      setTimeout(() => setJustLaunched(false), 2500);
-      setTimeout(() => void loadRunningGames(), 1500);
-      const updatedSettings = await api.getSettings();
-      setSettings(updatedSettings);
-      if (updatedSettings.minimize_on_launch) {
-        void getCurrentWindow().minimize();
-      }
-    } catch (err) {
-      showToast(
-        `${pick("Erreur", "Error", "Error", "Fehler")}: ${String(err)}`
-      );
-    } finally {
-      setLaunching(false);
-    }
-  };
-
-  const handleStop = async (game: Game) => {
-    setStopping(true);
-    try {
-      await api.stopGame(game.id, game.source, game.exe_path);
-      showToast(
-        pick(
-          `${game.name} arrêté`,
-          `${game.name} stopped`,
-          `${game.name} detenido`,
-          `${game.name} beendet`
-        )
-      );
-      await loadRunningGames();
-    } catch (err) {
-      showToast(
-        `${pick("Erreur arrêt", "Stop error", "Error al detener", "Stopp-Fehler")}: ${String(err)}`
-      );
-    } finally {
-      setStopping(false);
-    }
-  };
-
-  const handleToggleFavorite = async (game: Game) => {
-    try {
-      const updatedFavs = await api.toggleFavorite(game.id);
-      const favSet = new Set(updatedFavs);
-      setGames((prev) =>
-        prev.map((g) => ({ ...g, is_favorite: favSet.has(g.id) }))
-      );
-      setSettings((prev) => ({ ...prev, favorites: updatedFavs }));
-    } catch (err) {
-      showToast(
-        `${pick("Erreur favoris", "Favorites error", "Error de favoritos", "Favoriten-Fehler")}: ${String(err)}`
-      );
-    }
-  };
-
-  const handleUpdatePreferences = async (patch: Partial<LauncherPreferences>) => {
-    const nextPrefs: LauncherPreferences = {
-      accent_palette: patch.accent_palette ?? settings.accent_palette ?? "violet",
-      show_friends: patch.show_friends ?? settings.show_friends ?? true,
-      show_favorites_bar:
-        patch.show_favorites_bar ?? settings.show_favorites_bar ?? true,
-      show_profile_pill:
-        patch.show_profile_pill ?? settings.show_profile_pill ?? true,
-      show_hero_teaser: patch.show_hero_teaser ?? settings.show_hero_teaser ?? true,
-      right_list_count: patch.right_list_count ?? settings.right_list_count ?? 6,
-      glass_intensity: patch.glass_intensity ?? settings.glass_intensity ?? "normal",
-      hero_vignette: patch.hero_vignette ?? settings.hero_vignette ?? "normal",
-      reduced_motion: patch.reduced_motion ?? settings.reduced_motion ?? false,
-      default_sort: patch.default_sort ?? settings.default_sort ?? "recent",
-      hide_unplayed_quick:
-        patch.hide_unplayed_quick ?? settings.hide_unplayed_quick ?? false,
-      minimize_on_launch:
-        patch.minimize_on_launch ?? settings.minimize_on_launch ?? false,
-      process_poll_secs: patch.process_poll_secs ?? settings.process_poll_secs ?? 3,
-      language: patch.language ?? settings.language ?? "en",
-    };
-    const updated = await api.updatePreferences(nextPrefs);
-    setSettings(updated);
-  };
-
-  const handleUpdateProfileCustom = async (profile: ProfileCustomization) => {
-    const updated = await api.updateProfileCustomization(profile);
-    setSettings(updated);
-    showToast(
-      pick(
-        "Profil mis à jour",
-        "Profile updated",
-        "Perfil actualizado",
-        "Profil aktualisiert"
-      )
-    );
-  };
-
-  const handleResetCustomHeroes = async () => {
-    const updated = await api.resetCustomHeroes();
-    setSettings(updated);
-    await loadLibrary();
-    showToast(
-      pick(
-        "Fonds d'écran personnalisés réinitialisés",
-        "Custom wallpapers reset",
-        "Fondos personalizados restablecidos",
-        "Benutzerdefinierte Hintergründe zurückgesetzt"
-      )
-    );
-  };
-
-  const handleUpdateCaptureSettings = async (capture: CaptureSettings) => {
-    const updated = await api.updateCaptureSettings(capture);
-    setSettings(updated);
-    const status = await api.getReplayStatus();
-    setReplayStatus(status);
-    showToast(
-      pick(
-        "Paramètres de capture mis à jour",
-        "Capture settings updated",
-        "Ajustes de captura actualizados",
-        "Aufnahmeeinstellungen aktualisiert"
-      )
-    );
-  };
-
-  const handleUpdateBoostSettings = async (boost: BoostSettings) => {
-    const updated = await api.updateBoostSettings(boost);
-    setSettings(updated);
-    showToast(
-      pick(
-        "Paramètres Sway Boost mis à jour",
-        "Sway Boost settings updated",
-        "Ajustes de Sway Boost actualizados",
-        "Sway Boost-Einstellungen aktualisiert"
-      )
-    );
-  };
-
-  const handleApplyBoostPreset = async (preset: BoostPreset) => {
-    const updated = await api.applyBoostPreset(preset);
-    setSettings(updated);
-    showToast(
-      pick(
-        `Profil ${preset} activé`,
-        `${preset} profile activated`,
-        `Perfil ${preset} activado`,
-        `Profil ${preset} aktiviert`
-      )
-    );
-  };
-
-  const handleUpdateGameProfile = async (
-    gameId: string,
-    boostProfile: string,
-    launchArgs: string,
-    autoRecordOnGame: boolean | null,
-    replayDuration: number | null
-  ) => {
-    const updated = await api.setGameProfile(
-      gameId,
-      boostProfile,
-      launchArgs,
-      autoRecordOnGame,
-      replayDuration
-    );
-    setSettings(updated);
-    showToast(
-      pick(
-        "Profil du jeu enregistré",
-        "Game profile saved",
-        "Perfil guardado",
-        "Spielprofil gespeichert"
-      )
-    );
-  };
-
-  const handleUpdateDiscordSettings = async (
-    enabled: boolean,
-    clientId: string,
-    webhookUrl: string
-  ) => {
-    try {
-      const updated = await api.updateDiscordSettings(enabled, clientId, webhookUrl);
-      setSettings(updated);
-      showToast(
-        pick(
-          "Paramètres Discord enregistrés",
-          "Discord settings saved",
-          "Ajustes de Discord guardados",
-          "Discord-Einstellungen gespeichert"
-        )
-      );
-    } catch (err) {
-      showToast(
-        `${pick("Erreur Discord", "Discord error", "Error de Discord", "Discord-Fehler")}: ${String(err)}`
-      );
-    }
-  };
-
-  const handleSetCustomHero = async (gameId: string, heroUrl: string) => {
-    const updated = await api.setCustomHero(gameId, heroUrl);
-    setSettings(updated);
-    await loadLibrary();
-    showToast(
-      heroUrl.trim()
-        ? pick(
-            "Fond d'écran mis à jour",
-            "Wallpaper updated",
-            "Fondo de pantalla actualizado",
-            "Hintergrundbild aktualisiert"
-          )
-        : pick(
-            "Fond d'écran par défaut restauré",
-            "Default wallpaper restored",
-            "Fondo predeterminado restaurado",
-            "Standard-Hintergrund wiederhergestellt"
-          )
-    );
-  };
-
-  const handleOpenFolder = async (game: Game) => {
-    try {
-      await api.openGameFolder(game.id, game.source, game.exe_path);
-    } catch (err) {
-      showToast(
-        `${pick("Erreur", "Error", "Error", "Fehler")}: ${String(err)}`
-      );
-    }
-  };
-
-  const handleToggleReplay = async () => {
-    setTogglingReplay(true);
-    try {
-      const status = replayStatus.active
-        ? await api.stopReplayBuffer()
-        : await api.startReplayBuffer();
-      setReplayStatus(status);
-      showToast(
-        status.active
-          ? pick(
-              `Replay ${status.replay_duration}s activé (${status.encoder})`,
-              `Replay ${status.replay_duration}s enabled (${status.encoder})`,
-              `Repetición ${status.replay_duration}s activada (${status.encoder})`,
-              `Replay ${status.replay_duration}s aktiv (${status.encoder})`
-            )
-          : pick(
-              "Replay désactivé",
-              "Replay disabled",
-              "Repetición desactivada",
-              "Replay deaktiviert"
-            )
-      );
-    } catch (err) {
-      showToast(
-        `${pick("Erreur Replay", "Replay error", "Error de repetición", "Replay-Fehler")}: ${String(err)}`
-      );
-    } finally {
-      setTogglingReplay(false);
-    }
-  };
-
-  const handleSaveClip = async () => {
-    setSavingClip(true);
-    try {
-      const clip = await api.saveReplayClip();
-      setCaptures((prev) => [clip, ...prev]);
-      if (settings.capture.sound_feedback) playCaptureChime("clip");
-      showToast(
-        pick(
-          "Clip sauvegardé",
-          "Clip saved",
-          "Clip guardado",
-          "Clip gespeichert"
-        )
-      );
-    } catch (err) {
-      showToast(
-        `${pick("Erreur clip", "Clip error", "Error de clip", "Clip-Fehler")}: ${String(err)}`
-      );
-    } finally {
-      setSavingClip(false);
-    }
-  };
-
-  const handleTakeScreenshot = async () => {
-    setTakingScreen(true);
-    try {
-      const shot = await api.takeScreenshot();
-      setCaptures((prev) => [shot, ...prev]);
-      if (settings.capture.sound_feedback) playCaptureChime("screenshot");
-      showToast(
-        pick(
-          "Capture d'écran enregistrée",
-          "Screenshot saved",
-          "Captura de pantalla guardada",
-          "Screenshot gespeichert"
-        )
-      );
-    } catch (err) {
-      showToast(
-        `${pick("Erreur capture", "Screenshot error", "Error de captura", "Aufnahmefehler")}: ${String(err)}`
-      );
-    } finally {
-      setTakingScreen(false);
-    }
-  };
-
-  const handleDeleteCapture = async (path: string) => {
-    try {
-      await api.deleteCapture(path);
-      setCaptures((prev) => prev.filter((c) => c.path !== path));
-      showToast(
-        pick(
-          "Capture supprimée",
-          "Capture deleted",
-          "Captura eliminada",
-          "Aufnahme gelöscht"
-        )
-      );
-    } catch (err) {
-      showToast(
-        `${pick("Erreur suppression", "Delete error", "Error al eliminar", "Löschfehler")}: ${String(err)}`
-      );
-    }
-  };
-
-  const handleOpenCapturesFolder = async () => {
-    try {
-      await api.openCapturesFolder();
-    } catch (err) {
-      showToast(
-        `${pick("Erreur", "Error", "Error", "Fehler")}: ${String(err)}`
-      );
-    }
-  };
-
-  const handleTogglePinCapture = async (filename: string) => {
-    try {
-      const pinned = await api.togglePinCapture(filename);
-      setCaptures((prev) =>
-        prev.map((c) => (c.filename === filename ? { ...c, pinned } : c))
-      );
-      showToast(
-        pinned
-          ? pick("Clip épinglé", "Clip pinned", "Clip fijado", "Clip angeheftet")
-          : pick(
-              "Épingle retirée",
-              "Pin removed",
-              "Fijación quitada",
-              "Anheftung entfernt"
-            )
-      );
-    } catch (err) {
-      showToast(
-        `${pick("Erreur", "Error", "Error", "Fehler")}: ${String(err)}`
-      );
-    }
-  };
-
-  const handleCopyCapture = async (path: string) => {
-    try {
-      await api.copyCaptureToClipboard(path);
-      showToast(
-        pick(
-          "Copié — faites Ctrl+V sur Discord",
-          "Copied — press Ctrl+V on Discord",
-          "Copiado — pulsa Ctrl+V en Discord",
-          "Kopiert — drücke Strg+V in Discord"
-        )
-      );
-    } catch (err) {
-      showToast(
-        `${pick("Erreur copie", "Copy error", "Error al copiar", "Kopierfehler")}: ${String(err)}`
-      );
-    }
-  };
-
-  const handleSendToDiscord = async (path: string) => {
-    if (!settings.discord_webhook_url?.trim()) {
-      showToast(
-        pick(
-          "Configurez votre Webhook Discord dans Paramètres → Système",
-          "Configure your Discord Webhook in Settings → System",
-          "Configura tu Webhook de Discord en Ajustes → Sistema",
-          "Konfiguriere deinen Discord-Webhook unter Einstellungen → System"
-        )
-      );
-      setSettingsTab("system");
-      setViewMode("settings");
-      return;
-    }
-    try {
-      const msg = await api.sendCaptureToDiscordWebhook(path);
-      showToast(msg);
-    } catch (err) {
-      showToast(
-        `${pick("Erreur Discord", "Discord error", "Error de Discord", "Discord-Fehler")}: ${String(err)}`
-      );
-    }
-  };
-
-  const handleAddBookmark = async () => {
-    try {
-      await api.addTimelineBookmark(
-        pick(
-          "Marqueur manuel",
-          "Manual bookmark",
-          "Marcador manual",
-          "Manuelle Markierung"
-        )
-      );
-      showToast(
-        pick(
-          "Marqueur posé sur le replay",
-          "Bookmark placed on replay",
-          "Marcador colocado en la repetición",
-          "Markierung im Replay gesetzt"
-        )
-      );
-    } catch (err) {
-      showToast(
-        `${pick("Erreur marqueur", "Bookmark error", "Error de marcador", "Markierungsfehler")}: ${String(err)}`
-      );
-    }
-  };
-
-  const handleAddCustomGame = async (
-    name: string,
-    exePath: string,
-    heroUrl?: string,
-    coverUrl?: string
-  ) => {
-    const created = await api.addCustomGame(name, exePath, heroUrl, coverUrl);
-    await loadLibrary();
-    setSelectedGameId(created.id);
-    showToast(
-      pick(
-        `${created.name} ajouté à la bibliothèque`,
-        `${created.name} added to library`,
-        `${created.name} añadido a la biblioteca`,
-        `${created.name} zur Bibliothek hinzugefügt`
-      )
-    );
-  };
-
-  const handleRemoveCustomGame = async (gameId: string) => {
-    await api.removeCustomGame(gameId);
-    await loadLibrary();
-    showToast(
-      pick(
-        "Jeu local supprimé",
-        "Local game removed",
-        "Juego local eliminado",
-        "Lokales Spiel entfernt"
-      )
-    );
-  };
-
-  const handleSelectGame = (game: Game) => {
-    setSelectedGameId(game.id);
-    setHeroSelectionNonce((n) => n + 1);
-    if (viewMode !== "hero") {
-      setViewMode("hero");
-    }
-    heroScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const steamDetected = Boolean(steamPath);
 
   return (
-    <I18nProvider language={lang}>
-      <MotionConfig reducedMotion={settings.reduced_motion ? "always" : "user"}>
-      <div className="relative h-screen w-screen overflow-hidden bg-[#05040a] text-white select-none">
-        {/* Persistent Sway navigation rail */}
-        <LeftDock
-          activeView={viewMode}
-          onSelectView={(mode) => {
-            if (mode === "library") setLibraryFilter("all");
-            if (mode === "settings") setSettingsTab("activity");
-            setViewMode(mode);
-          }}
-          onRefresh={() => void loadLibrary()}
-          refreshing={refreshingLibrary}
-        />
-
-        {/* Frameless title bar, recent games, and profile */}
-        <TopBar
-          activeView={viewMode}
-          quickGames={quickDockGames}
-          selectedGameId={selectedGame?.id ?? null}
-          profile={social?.profile ?? null}
-          profileCustom={settings.profile_custom}
-          socialLoading={socialLoading}
-          showGameAndProfile={viewMode === "hero"}
-          showFavorites={settings.show_favorites_bar ?? true}
-          showProfile={settings.show_profile_pill ?? true}
-          onSelectGame={handleSelectGame}
-          onOpenLibrary={() => {
-            setLibraryFilter("all");
-            setViewMode("library");
-          }}
-          onRefreshSocial={() => void loadSocial()}
-          onUpdateProfileCustom={handleUpdateProfileCustom}
-        />
-
-        {/* Right Friends Dock */}
-        {hasFriendsDock && <FriendsDock friends={social?.friends ?? []} />}
-
-        {/* Sway overview: a contained feature card and personal library summary */}
-        {viewMode === "hero" && (
-          <div
-            ref={heroScrollRef}
-            className="relative z-10 ml-[76px] h-full overflow-y-auto no-scrollbar px-4 pb-8 pt-[72px] lg:ml-60 lg:px-7"
-          >
-            <main className={`mx-auto flex w-full max-w-[1480px] flex-col gap-4 ${
-              hasFriendsDock ? "pr-20" : ""
-            }`}>
-              <section className="relative isolate h-[min(560px,calc(100vh-104px))] min-h-[420px] overflow-hidden rounded-[28px] border border-violet-200/10 bg-[#0b0912] shadow-[0_28px_90px_rgba(0,0,0,0.42)]">
-                <HeroBackdrop
-                  game={selectedGame}
-                  vignette={settings.hero_vignette ?? "normal"}
-                  hasCustomHero={Boolean(
-                    selectedGame && settings.custom_heroes?.[selectedGame.id]
-                  )}
-                  reducedMotion={settings.reduced_motion ?? false}
-                  selectionNonce={heroSelectionNonce}
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#05040a]/95 via-[#05040a]/55 to-[#05040a]/15" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#05040a]/75 via-transparent to-[#05040a]/10" />
-                <div className="relative flex h-full items-end p-5 sm:p-8 lg:p-10">
-                  <div className="flex w-full max-w-[650px] flex-col items-start">
-                    <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-200/15 bg-black/35 px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-violet-100/80 backdrop-blur-md">
-                      <span className="h-1.5 w-1.5 rounded-full bg-violet-300 shadow-[0_0_10px_rgba(196,181,253,0.75)]" />
-                      {pick("À reprendre", "Ready when you are", "Para continuar", "Weiter geht's")}
-                    </span>
-                    {(!initialLoading || selectedGame) && (
-                      <HeroDetails
-                        game={selectedGame}
-                        launching={launching}
-                        stopping={stopping}
-                        isRunning={
-                          selectedGame ? runningGameIds.has(selectedGame.id) : false
-                        }
-                        justLaunched={justLaunched}
-                        onPlay={(g) => void handlePlay(g)}
-                        onStop={(g) => void handleStop(g)}
-                        onToggleFavorite={(g) => void handleToggleFavorite(g)}
-                        onOpenSettings={() => setViewMode("settings")}
-                      />
-                    )}
-                  </div>
-                </div>
-              </section>
-
-              <section
-                aria-label={pick("Résumé de votre bibliothèque", "Your library at a glance", "Resumen de tu biblioteca", "Deine Bibliothek auf einen Blick")}
-                className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-              >
-                <article className="rounded-2xl border border-white/[0.07] bg-[#0b0912] p-4 sm:p-5">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
-                    {pick("Collection", "Collection", "Colección", "Sammlung")}
-                  </p>
-                  <div className="mt-2 flex items-end gap-2">
-                    <span className="text-2xl font-semibold tabular-nums text-white">{games.length}</span>
-                    <span className="pb-1 text-[11px] text-white/40">{pick("jeux suivis", "games tracked", "juegos guardados", "Spiele erfasst")}</span>
-                  </div>
-                  <div className="mt-3 text-[10px] text-white/40">
-                    {pick("Sur vos plateformes connectées", "Across your connected platforms", "En tus plataformas conectadas", "Über deine verbundenen Plattformen")}
-                  </div>
-                </article>
-                <article className="rounded-2xl border border-white/[0.07] bg-[#0b0912] p-4 sm:p-5">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
-                    {pick("En cours", "In session", "En juego", "Gerade aktiv")}
-                  </p>
-                  <div className="mt-2 flex items-end gap-2">
-                    <span className="text-2xl font-semibold tabular-nums text-white">{runningGameIds.size}</span>
-                    <span className="pb-1 text-[11px] text-white/40">{pick("jeux lancés", "games running", "juegos en ejecución", "Spiele laufen")}</span>
-                  </div>
-                  <div className="mt-3 flex items-center gap-1.5 text-[10px] text-violet-200/70">
-                    <span className="h-1.5 w-1.5 rounded-full bg-violet-300" />
-                    {runningGameIds.size > 0
-                      ? pick("Session active", "A session is active", "Sesión activa", "Sitzung läuft")
-                      : pick("Prêt pour la prochaine", "Ready for your next session", "Listo para la próxima", "Bereit für die nächste")}
-                  </div>
-                </article>
-                <article className="rounded-2xl border border-white/[0.07] bg-[#0b0912] p-4 sm:p-5">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/40">
-                    {pick("À portée de main", "On your shortlist", "A mano", "Auf deiner Liste")}
-                  </p>
-                  <div className="mt-2 flex items-end gap-2">
-                    <span className="text-2xl font-semibold tabular-nums text-white">
-                      {games.filter((game) => game.is_favorite).length}
-                    </span>
-                    <span className="pb-1 text-[11px] text-white/40">{pick("favoris", "favorites", "favoritos", "Favoriten")}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLibraryFilter("favorites");
-                      setViewMode("library");
-                    }}
-                    className="mt-3 text-[10px] font-semibold text-violet-200/80 transition hover:text-violet-100"
-                  >
-                    {pick("Voir les favoris", "View favorites", "Ver favoritos", "Favoriten ansehen")} →
-                  </button>
-                </article>
-              </section>
-
-            <GameDossier
-              game={selectedGame}
-              gameDailyMinutes={
-                selectedGame
-                  ? analytics.game_daily_minutes?.[selectedGame.id]
-                  : undefined
-              }
-              hasCustomHero={Boolean(
-                selectedGame && settings.custom_heroes?.[selectedGame.id]
-              )}
-              onSetCustomHero={handleSetCustomHero}
-              onOpenFolder={handleOpenFolder}
-            />
-            </main>
+    <div className="relative h-screen w-screen overflow-hidden bg-[#09080a] text-zinc-100 selection:bg-red-400/30">
+      <aside className="fixed inset-y-0 left-0 z-40 flex w-[232px] flex-col border-r border-red-950/70 bg-[#0e0c0e] px-4 py-5">
+        <div className="mb-10 flex items-center gap-3 px-1">
+          <RlmlMark />
+          <div className="min-w-0">
+            <p className="text-[15px] font-black tracking-[0.12em] text-white">RLML</p>
+            <p className="mt-0.5 truncate text-[9px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+              Red Life Mod Loader
+            </p>
           </div>
-        )}
+        </div>
 
-        {/* Full Library Grid Overlay */}
-        <AnimatePresence>
-          {viewMode === "library" && (
-            <LibraryGrid
-              games={sortedGames}
-              runningGameIds={runningGameIds}
-              initialFilter={libraryFilter}
-              defaultSort={settings.default_sort ?? "recent"}
-              hasFriendsDock={hasFriendsDock}
-              onSelectGame={handleSelectGame}
-              onPlayGame={(g) => void handlePlay(g)}
-              onStopGame={(g) => void handleStop(g)}
-              onToggleFavorite={(g) => void handleToggleFavorite(g)}
-              onOpenSettings={() => {
-                setSettingsTab("local");
-                setViewMode("settings");
-              }}
-              onClose={() => setViewMode("hero")}
+        <p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-600">
+          Workspace
+        </p>
+        <nav aria-label="RLML sections" className="flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={() => setView("overview")}
+            aria-current={view === "overview" ? "page" : undefined}
+            className={[
+              "flex h-11 items-center gap-3 rounded-xl px-3 text-left text-[12px] font-semibold transition",
+              view === "overview"
+                ? "bg-red-500/10 text-red-100 ring-1 ring-inset ring-red-400/15"
+                : "text-zinc-500 hover:bg-white/[0.035] hover:text-zinc-200",
+            ].join(" ")}
+          >
+            <Gamepad2 className="h-[17px] w-[17px]" strokeWidth={1.8} />
+            Overview
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("mods")}
+            aria-current={view === "mods" ? "page" : undefined}
+            className={[
+              "flex h-11 items-center gap-3 rounded-xl px-3 text-left text-[12px] font-semibold transition",
+              view === "mods"
+                ? "bg-red-500/10 text-red-100 ring-1 ring-inset ring-red-400/15"
+                : "text-zinc-500 hover:bg-white/[0.035] hover:text-zinc-200",
+            ].join(" ")}
+          >
+            <Boxes className="h-[17px] w-[17px]" strokeWidth={1.8} />
+            Mod library
+            <span className="ml-auto rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[9px] tabular-nums text-zinc-400">
+              {mods.length}
+            </span>
+          </button>
+        </nav>
+
+        <div className="mt-auto rounded-2xl border border-white/[0.07] bg-black/20 p-3.5">
+          <div className="flex items-center gap-2">
+            <span
+              className={[
+                "h-2 w-2 rounded-full",
+                steamDetected
+                  ? "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.45)]"
+                  : "bg-zinc-600",
+              ].join(" ")}
             />
-          )}
-        </AnimatePresence>
+            <span className="text-[11px] font-semibold text-zinc-300">
+              Steam library
+            </span>
+          </div>
+          <p className="mt-2 text-[10px] leading-relaxed text-zinc-600">
+            {steamDetected
+              ? "Local library detected"
+              : "Install Steam to scan for Red Life"}
+          </p>
+        </div>
+        <p className="mt-4 px-1 text-[9px] font-medium uppercase tracking-[0.16em] text-zinc-700">
+          RLML · Red Life only
+        </p>
+      </aside>
 
-        {/* Captures & Clips Overlay */}
-        <AnimatePresence>
-          {viewMode === "captures" && (
-            <CapturesView
-              captures={captures}
-              replayStatus={replayStatus}
-              togglingReplay={togglingReplay}
-              savingClip={savingClip}
-              takingScreen={takingScreen}
-              hasFriendsDock={hasFriendsDock}
-              hasDiscordWebhook={Boolean(settings.discord_webhook_url?.trim())}
-              onToggleReplay={handleToggleReplay}
-              onSaveClip={handleSaveClip}
-              onAddBookmark={handleAddBookmark}
-              onTogglePin={handleTogglePinCapture}
-              onCopyCapture={handleCopyCapture}
-              onSendToDiscord={handleSendToDiscord}
-              onTakeScreenshot={handleTakeScreenshot}
-              onDeleteCapture={handleDeleteCapture}
-              onOpenFolder={handleOpenCapturesFolder}
-              onOpenCaptureSettings={() => {
-                setSettingsTab("captures");
-                setViewMode("settings");
-              }}
-              onClose={() => setViewMode("hero")}
-            />
-          )}
-        </AnimatePresence>
-
-        {/* Settings & Activity Overlay */}
-        <AnimatePresence>
-          {viewMode === "settings" && (
-            <SettingsView
-              settings={settings}
-              analytics={analytics}
-              initialTab={settingsTab}
-              games={games}
-              steamPath={steamPath}
-              epicPath={epicPath}
-              profile={social?.profile ?? null}
-              hasFriendsDock={hasFriendsDock}
-              onUpdatePreferences={handleUpdatePreferences}
-              onUpdateCaptureSettings={handleUpdateCaptureSettings}
-              onUpdateBoostSettings={handleUpdateBoostSettings}
-              onApplyBoostPreset={handleApplyBoostPreset}
-              onUpdateGameProfile={handleUpdateGameProfile}
-              onUpdateDiscordSettings={handleUpdateDiscordSettings}
-              onResetCustomHeroes={handleResetCustomHeroes}
-              onRefreshBoostStatus={() => void loadRunningGames()}
-              onAddCustomGame={handleAddCustomGame}
-              onRemoveCustomGame={handleRemoveCustomGame}
-              onRescanSteam={() => void loadLibrary()}
-              onClose={() => setViewMode("hero")}
-            />
-          )}
-        </AnimatePresence>
-
-        {/* Startup Loading Screen */}
-        <AnimatePresence>
-          {initialLoading && (
-            <motion.div
-              data-tauri-drag-region
-              initial={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-0 z-[120] bg-black flex flex-col items-center justify-center gap-6 select-none"
-            >
-              <motion.div
-                initial={{ opacity: 0, scale: 0.92 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center justify-center text-white pointer-events-none"
-              >
-                <BrandLogo className="w-28 h-12" />
-              </motion.div>
-
-              <div className="flex flex-col items-center gap-3 pointer-events-none">
-                <div className="w-40 h-[2px] rounded-full bg-white/10 overflow-hidden relative">
-                  <motion.div
-                    className="absolute inset-y-0 w-16 rounded-full bg-white"
-                    initial={{ x: -64 }}
-                    animate={{ x: 160 }}
-                    transition={{
-                      repeat: Infinity,
-                      duration: 1.05,
-                      ease: "easeInOut",
-                    }}
-                  />
-                </div>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-white/45 font-medium">
-                  {bootMessage}
-                </span>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Discreet toast notification */}
-        <AnimatePresence>
-          {toast && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              className={`fixed bottom-5 z-50 px-4 py-2 rounded-full bg-black/85 backdrop-blur-xl text-xs font-medium text-white shadow-xl ${
-                hasFriendsDock ? "right-28" : "right-8"
-              }`}
-            >
-              {toast}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <UpdateNotice
-          update={availableUpdate}
-          installing={installingUpdate}
-          progress={updateProgress}
-          error={updateError}
-          onInstall={() => void handleInstallUpdate()}
+      <div className="ml-[232px] flex h-full min-w-0 flex-col">
+        <div
+          data-tauri-drag-region
+          className="fixed left-[232px] right-0 top-0 z-10 h-[72px]"
         />
+        <header className="relative z-20 flex h-[72px] shrink-0 items-center gap-4 border-b border-white/[0.06] bg-[#09080a]/95 px-7 backdrop-blur-xl">
+          <div className="pointer-events-none absolute inset-0" data-tauri-drag-region />
+          <div className="relative min-w-0 flex-1">
+            <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-red-300/65">
+              Red Life / Steam
+            </p>
+            <h1 className="mt-1 truncate text-[15px] font-semibold text-zinc-100">
+              {view === "overview" ? "Game overview" : "Mod library"}
+            </h1>
+          </div>
+          <div className="relative flex items-center gap-2">
+            <div className="hidden h-9 items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 sm:flex">
+              <span
+                className={[
+                  "h-1.5 w-1.5 rounded-full",
+                  steamDetected ? "bg-emerald-400" : "bg-zinc-600",
+                ].join(" ")}
+              />
+              <span className="text-[10px] font-medium text-zinc-400">
+                {steamDetected ? "Steam detected" : "Steam not found"}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void refresh(true)}
+              title="Rescan Steam and mod packages"
+              aria-label="Rescan Steam and mod packages"
+              disabled={refreshing || loading}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.025] text-zinc-400 transition hover:border-white/15 hover:text-white disabled:opacity-50"
+            >
+              <RefreshCw className={["h-4 w-4", refreshing ? "animate-spin" : ""].join(" ")} />
+            </button>
+            <div className="mx-1 h-5 w-px bg-white/[0.08]" />
+            <button
+              type="button"
+              onClick={() => void getCurrentWindow().minimize()}
+              title="Minimize"
+              aria-label="Minimize window"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-white/[0.05] hover:text-white"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void getCurrentWindow().close()}
+              title="Close"
+              aria-label="Close window"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-red-500/10 hover:text-red-200"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+
+        <main className="min-h-0 flex-1 overflow-y-auto px-6 py-7 lg:px-9">
+          <div className="mx-auto w-full max-w-[1320px]">
+            <AnimatePresence mode="wait">
+              {view === "overview" ? (
+                <motion.div
+                  key="overview"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18 }}
+                  className="flex flex-col gap-5"
+                >
+                  <section className="relative isolate min-h-[360px] overflow-hidden rounded-[26px] border border-red-950/70 bg-[#130c0e] p-6 sm:p-9">
+                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_5%,rgba(190,36,49,0.2),transparent_35%),radial-gradient(ellipse_at_100%_100%,rgba(91,13,22,0.22),transparent_42%)]" />
+                    <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[43%] border-l border-red-200/[0.04] lg:block">
+                      <div className="absolute inset-0 bg-[linear-gradient(135deg,transparent_49.7%,rgba(248,113,113,0.09)_50%,transparent_50.3%),linear-gradient(45deg,transparent_49.7%,rgba(248,113,113,0.05)_50%,transparent_50.3%)] bg-[length:72px_72px]" />
+                      <div className="absolute right-12 top-12 flex h-48 w-48 items-center justify-center rounded-full border border-red-200/[0.08]">
+                        <div className="flex h-36 w-36 items-center justify-center rounded-full border border-red-200/[0.1]">
+                          <Gamepad2 className="h-16 w-16 text-red-200/20" strokeWidth={1} />
+                        </div>
+                      </div>
+                      <div className="absolute bottom-8 right-8 text-right">
+                        <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-red-100/35">
+                          Single game profile
+                        </p>
+                        <p className="mt-1 text-[11px] text-red-100/20">
+                          STEAM · RED LIFE
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="relative z-10 flex min-h-[304px] max-w-[600px] flex-col items-start">
+                      <div className="flex items-center gap-2 rounded-full border border-red-200/10 bg-black/20 px-3 py-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
+                        <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-red-100/70">
+                          Target game
+                        </span>
+                      </div>
+                      <div className="mt-auto pt-12">
+                        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.24em] text-zinc-500">
+                          Red Life Mod Loader
+                        </p>
+                        <h2 className="text-4xl font-black tracking-[-0.045em] text-white sm:text-5xl">
+                          Red Life
+                        </h2>
+                        <p className="mt-3 max-w-md text-[13px] leading-relaxed text-zinc-400">
+                          A dedicated home for Red Life and the mods you build for it.
+                          RLML scans the local Steam library for this game only.
+                        </p>
+                        <div className="mt-6 flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => void launch()}
+                            disabled={!game || launching || loading}
+                            className="inline-flex h-11 items-center gap-2.5 rounded-xl bg-red-500 px-5 text-[12px] font-bold text-white shadow-[0_10px_28px_rgba(190,36,49,0.22)] transition hover:bg-red-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {launching ? (
+                              <LoaderCircle className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Play className="h-3.5 w-3.5 fill-current" />
+                            )}
+                            {launching ? "Launching..." : "Launch Red Life"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setView("mods")}
+                            className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 text-[11px] font-semibold text-zinc-300 transition hover:border-red-200/20 hover:bg-red-400/[0.06] hover:text-white"
+                          >
+                            <PackagePlus className="h-4 w-4 text-red-200/80" />
+                            Open mod library
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)]">
+                    <article className="rounded-2xl border border-white/[0.07] bg-[#100e10] p-5 sm:p-6">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-600">
+                            Steam library scan
+                          </p>
+                          <h3 className="mt-2 text-[16px] font-semibold text-zinc-100">
+                            {loading
+                              ? "Checking for Red Life..."
+                              : game
+                                ? "Red Life is installed"
+                                : "Red Life wasn't found"}
+                          </h3>
+                          <p className="mt-1.5 break-all text-[11px] leading-relaxed text-zinc-500">
+                            {loading
+                              ? "Reading Steam's local library files."
+                              : game
+                                ? game.install_dir ?? "Detected in your Steam library."
+                                : steamDetected
+                                  ? "Install the game through Steam, then rescan."
+                                  : "RLML reads the Steam library installed on this PC."}
+                          </p>
+                        </div>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-black/20 text-red-200/70">
+                          {loading ? (
+                            <LoaderCircle className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <CircleDot className="h-4 w-4" />
+                          )}
+                        </span>
+                      </div>
+                      <div className="mt-5 flex flex-wrap gap-2">
+                        <span
+                          className={[
+                            "rounded-lg border px-2.5 py-1.5 text-[10px] font-medium",
+                            steamDetected
+                              ? "border-emerald-300/10 bg-emerald-300/[0.04] text-emerald-200/75"
+                              : "border-white/[0.06] bg-black/20 text-zinc-500",
+                          ].join(" ")}
+                        >
+                          {steamDetected ? "Steam installed" : "Steam not detected"}
+                        </span>
+                        <span
+                          className={[
+                            "rounded-lg border px-2.5 py-1.5 text-[10px] font-medium",
+                            game
+                              ? "border-red-300/10 bg-red-300/[0.04] text-red-100/75"
+                              : "border-white/[0.06] bg-black/20 text-zinc-500",
+                          ].join(" ")}
+                        >
+                          {game ? "Red Life found" : "Red Life not installed"}
+                        </span>
+                      </div>
+                    </article>
+
+                    <article className="flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-[#100e10] p-5 sm:p-6">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-red-200/10 bg-red-500/[0.07] text-red-200/80">
+                          <Boxes className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-zinc-600">
+                            Mod library
+                          </p>
+                          <p className="mt-1 text-[13px] font-semibold text-zinc-100">
+                            {mods.length} {mods.length === 1 ? "package" : "packages"}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setView("mods")}
+                        className="mt-5 inline-flex items-center gap-1.5 self-start text-[10px] font-semibold text-red-200/75 transition hover:text-red-100"
+                      >
+                        Manage mod packages <ArrowUpRight className="h-3.5 w-3.5" />
+                      </button>
+                    </article>
+                  </section>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="mods"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18 }}
+                  className="flex flex-col gap-5"
+                >
+                  <section className="flex flex-wrap items-end justify-between gap-5">
+                    <div className="max-w-2xl">
+                      <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-red-300/65">
+                        Red Life / Packages
+                      </p>
+                      <h2 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-white">
+                        Mod library
+                      </h2>
+                      <p className="mt-2 text-[12px] leading-relaxed text-zinc-500">
+                        Keep the packages you create together in one local collection.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void importMod()}
+                      disabled={importing}
+                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-red-500 px-4 text-[11px] font-bold text-white transition hover:bg-red-400 disabled:opacity-50"
+                    >
+                      {importing ? (
+                        <LoaderCircle className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <PackagePlus className="h-4 w-4" />
+                      )}
+                      {importing ? "Adding package..." : "Add mod package"}
+                    </button>
+                  </section>
+
+                  <div className="flex items-start gap-3 rounded-2xl border border-amber-300/10 bg-amber-300/[0.035] p-4">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-200/70" />
+                    <p className="text-[11px] leading-relaxed text-amber-100/55">
+                      Packages are stored in RLML. Game deployment will be connected
+                      once we define Red Life's compatible mod format and install method.
+                    </p>
+                  </div>
+
+                  {error && (
+                    <div role="alert" className="rounded-xl border border-red-300/15 bg-red-400/[0.06] px-4 py-3 text-[11px] text-red-100/80">
+                      {error}
+                    </div>
+                  )}
+
+                  {mods.length === 0 ? (
+                    <div className="flex min-h-[280px] flex-col items-center justify-center rounded-[24px] border border-dashed border-white/[0.09] bg-[#100e10]/70 px-6 text-center">
+                      <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-red-200/10 bg-red-500/[0.06] text-red-200/70">
+                        <Package className="h-6 w-6" />
+                      </span>
+                      <h3 className="mt-5 text-[15px] font-semibold text-zinc-200">
+                        Your mod library is empty
+                      </h3>
+                      <p className="mt-2 max-w-sm text-[11px] leading-relaxed text-zinc-500">
+                        Add a .zip or .rlmlmod package made for Red Life. RLML keeps a
+                        local copy so the original file can be moved safely.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void importMod()}
+                        disabled={importing}
+                        className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.035] px-3.5 text-[10px] font-semibold text-zinc-200 transition hover:border-red-200/20 hover:bg-red-400/[0.06] disabled:opacity-50"
+                      >
+                        <PackagePlus className="h-3.5 w-3.5" />
+                        Add your first package
+                      </button>
+                    </div>
+                  ) : (
+                    <section aria-label="Imported mod packages" className="grid gap-3">
+                      {mods.map((item) => (
+                        <article
+                          key={item.id}
+                          className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/[0.07] bg-[#100e10] p-4 sm:p-5"
+                        >
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-200/10 bg-red-500/[0.06] text-red-200/75">
+                            <Package className="h-5 w-5" />
+                          </span>
+                          <div className="min-w-[180px] flex-1">
+                            <h3 className="truncate text-[12px] font-semibold text-zinc-100">
+                              {item.name}
+                            </h3>
+                            <p className="mt-1 truncate text-[10px] text-zinc-600">
+                              {item.fileName}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-5 text-[10px] text-zinc-500">
+                            <span>{prettySize(item.sizeBytes)}</span>
+                            <span>{prettyDate(item.importedAt)}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void removeMod(item)}
+                            disabled={removingId === item.id}
+                            title={"Remove " + item.name}
+                            aria-label={"Remove " + item.name}
+                            className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-red-500/10 hover:text-red-200 disabled:opacity-50"
+                          >
+                            {removingId === item.id ? (
+                              <LoaderCircle className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-4 w-4" />
+                            )}
+                          </button>
+                        </article>
+                      ))}
+                    </section>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {view === "overview" && error && (
+              <div role="alert" className="mt-5 rounded-xl border border-red-300/15 bg-red-400/[0.06] px-4 py-3 text-[11px] text-red-100/80">
+                {error}
+              </div>
+            )}
+
+            {notice && (
+              <div
+                role="status"
+                className="fixed bottom-5 right-6 z-40 rounded-xl border border-white/[0.08] bg-[#181416] px-4 py-3 text-[11px] text-zinc-200 shadow-xl"
+              >
+                {notice}
+                <button
+                  type="button"
+                  onClick={() => setNotice(null)}
+                  aria-label="Dismiss notification"
+                  className="ml-3 text-zinc-500 hover:text-white"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+          </div>
+        </main>
       </div>
-    </MotionConfig>
-    </I18nProvider>
+
+      <UpdateNotice
+        update={availableUpdate}
+        installing={installingUpdate}
+        progress={updateProgress}
+        error={updateError}
+        onInstall={() => void installUpdate()}
+      />
+    </div>
   );
 }

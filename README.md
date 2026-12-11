@@ -1,46 +1,31 @@
-<div align="center">
-  <img src="website/public/sway-logo.png" alt="Sway logo" width="168" />
-  <h1>Sway Launcher</h1>
-  <p><strong>Your games. One place.</strong></p>
-  <p>A black and violet desktop launcher for your PC game library, capture tools, and playtime stats.</p>
-</div>
+# Red Life Mod Loader (RLML)
 
----
+RLML is a Steam-only desktop companion for Red Life. It detects the game in the
+local Steam library, launches it through Steam, and keeps imported mod packages
+in a local RLML library.
 
-Sway includes work derived from third-party launcher source under separate permission. See [SOURCE_NOTES.md](SOURCE_NOTES.md) for provenance. The website uses original Sway-branded feature previews instead of legacy app screenshots.
+## Current scope
 
-## Features
+- Scans Steam's local library for the exact game title Red Life.
+- Offers a direct Steam launch action when Red Life is installed.
+- Imports and stores .zip and .rlmlmod packages in RLML's application data.
+- Does not scan Epic, Riot, Battle.net, or other game libraries.
 
-- Unified library for Steam, Epic, Riot, Battle.net, Ubisoft Connect, EA, GOG, Xbox, and local games.
-- Windows performance profiles and launch-time optimizations.
-- Per-game performance presets, launch arguments, and Replay behavior.
-- Signed Tauri updates; a private feed must be configured before release.
-- GPU replay, clips, screenshots, and a built-in capture gallery.
-- Playtime history, activity charts, Steam friends, and Discord Rich Presence.
-- English by default, with French, Spanish, and German translations available.
-- Black surfaces with a violet Sway identity, including the desktop and website icons.
+Imported packages are stored locally. Connecting package deployment to the game
+requires choosing Red Life's compatible mod format and install method first.
 
 ## Build the desktop app
 
-The desktop application targets Windows 10 and 11. Build it on Windows with Node.js 18+, Rust, WebView2, and the MSVC C++ build tools installed.
+The desktop application targets Windows 10 and 11. Build it on Windows with
+Node.js 18+, Rust, WebView2, and the MSVC C++ build tools installed.
 
-```bash
+~~~bash
 npm ci
 npm run tauri dev
 npm run tauri build
-```
+~~~
 
-## Build the website
+## Source provenance
 
-```bash
-cd website
-npm ci
-npm run build
-```
-
-The site output is written to `website/dist`. Its Vite base path is configured for the `matulodev/Sway-Launcher` GitHub Pages repository.
-
-## Project source
-
-- Sway repository: <https://github.com/matulodev/Sway-Launcher>
-- Source and licensing note: [SOURCE_NOTES.md](SOURCE_NOTES.md)
+RLML reuses parts of third-party launcher source. See [SOURCE_NOTES.md](SOURCE_NOTES.md)
+and retain the separate written permission and any conditions attached to it.
